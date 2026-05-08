@@ -1,14 +1,18 @@
 import client from "../../config/redis.js";
 import { sendOTPEmail } from "../../utils/mail.js";
-import { createUser, getUserByEmail } from "./auth.repository.js";
+import { createUser, getUserByEmail, getUserByUsername } from "./auth.repository.js";
 import { generateOTP, hashPassword, comparePassword, signToken } from "./auth.utils.js";
 
-export const signup = async ({ email, password }) => {
-  if (!email || !password) {
-    throw new Error("Email and password required");
+export const signup = async ({ email, password, username }) => {
+  if (!email || !password || !username) {
+    throw new Error("Email, password and username required");
   }
-  const existing = await getUserByEmail(email);
-  if (existing) throw new Error("User already exists");
+
+  const existingEmail = await getUserByEmail(email);
+  if (existingEmail) throw new Error("Email already registered");
+
+  const existingUsername = await getUserByUsername(username);
+  if (existingUsername) throw new Error("Username already taken");
 
   const otp = generateOTP();
   const hashed = await hashPassword(password);
@@ -16,7 +20,7 @@ export const signup = async ({ email, password }) => {
   // store temp data in Redis
   await client.set(
     `signup:${email}`,
-    JSON.stringify({ email, password: hashed }),
+    JSON.stringify({ email, password: hashed, username }),
     { EX: 300 }
   );
 

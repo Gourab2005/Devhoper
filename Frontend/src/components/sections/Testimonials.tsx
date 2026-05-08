@@ -30,7 +30,7 @@ const testimonials = [
 
 export default function Testimonials() {
   return (
-    <section className="w-full section-padding bg-black relative overflow-hidden">
+    <section className="w-full section-padding bg-transparent relative overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 opacity-10">
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-gray-600 rounded-full blur-3xl" />

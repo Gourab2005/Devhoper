@@ -1,5 +1,5 @@
 import express from "express";
-import { getProfile, updateProfile } from "./profile.controller.js";
+import { getProfile, updateProfile, getPublicProfile } from "./profile.controller.js";
 import { upload } from "../../utils/upload.js";
 import authMiddleware from "../../middleware/auth.middleware.js";
 
@@ -13,5 +13,7 @@ router.put(
   upload.single("profilePic"), 
   updateProfile
 );
+
+router.get("/u/:username", getPublicProfile);
 
 export default router;

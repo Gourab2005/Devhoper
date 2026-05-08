@@ -20,15 +20,20 @@ const footerLinks = [
 ];
 
 const socialLinks = [
-  { name: 'GitHub', href: '#', label: 'GitHub' },
-  { name: 'Twitter', href: '#', label: 'Twitter' },
-  { name: 'LinkedIn', href: '#', label: 'LinkedIn' },
-  { name: 'Email', href: '#', label: 'Email' },
+  { icon: 'fa-brands fa-github', href: '#', label: 'GitHub' },
+  { icon: 'fa-brands fa-x-twitter', href: '#', label: 'Twitter' },
+  { icon: 'fa-brands fa-linkedin-in', href: '#', label: 'LinkedIn' },
+  { icon: 'fa-brands fa-discord', href: '#', label: 'Discord' },
+  { icon: 'fa-brands fa-youtube', href: '#', label: 'YouTube' },
 ];
 
-export default function Footer() {
+export default function Footer({ 
+  onNavigate 
+}: { 
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests') => void 
+}) {
   return (
-    <footer className="w-full bg-black border-t border-gray-800">
+    <footer className="w-full bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer */}
         <div className="py-12">
@@ -55,6 +60,14 @@ export default function Footer() {
                     <li key={link}>
                       <a
                         href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (link === 'FAQ') onNavigate('faq');
+                          if (link === 'Leaderboard') onNavigate('leaderboard');
+                          if (link === 'Problems') onNavigate('problems');
+                          if (link === 'Privacy') onNavigate('privacy');
+                          if (link === 'Contests') onNavigate('contests');
+                        }}
                         className="text-sm text-gray-400 hover:text-white transition-colors"
                       >
                         {link}
@@ -81,9 +94,9 @@ export default function Footer() {
                     key={social.label}
                     href={social.href}
                     aria-label={social.label}
-                    className="inline-flex p-2 bg-gray-900 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-all duration-300 text-sm font-medium"
+                    className="inline-flex items-center justify-center w-10 h-10 bg-zinc-900 hover:bg-blue-600 rounded-full text-gray-400 hover:text-white transition-all duration-300 border border-zinc-800 hover:border-blue-500 hover:-translate-y-1 shadow-lg"
                   >
-                    {social.name}
+                    <i className={social.icon}></i>
                   </a>
                 ))}
               </div>

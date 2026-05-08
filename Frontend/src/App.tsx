@@ -1,28 +1,160 @@
+import { useState } from 'react';
 import './App.css'
 import Navbar from './components/layout/Navbar';
 import Hero from './components/layout/Hero';
-import Features from './components/sections/Features';
 import ProblemShowcase from './components/sections/ProblemShowcase';
 import Statistics from './components/sections/Statistics';
 import Features2 from './components/sections/Features2';
 import Testimonials from './components/sections/Testimonials';
 import CTA from './components/sections/CTA';
+import BadgeShowcase from './components/sections/BadgeShowcase';
+import AiTeacherFeature from './components/sections/AiTeacherFeature';
 import Footer from './components/layout/Footer';
+import { useAuth } from './context/AuthContext';
+import FullPageLoader from './components/common/FullPageLoader';
+import ProblemsPage from './components/sections/ProblemsPage';
+import SolvePage from './components/sections/SolvePage';
+import { TooltipProvider } from './components/ui/tooltip';
+import Background from './components/layout/Background';
+
+import LeaderboardPage from './components/sections/LeaderboardPage';
+import FAQPage from './components/sections/FAQPage';
+
+import PrivacyPage from './components/sections/PrivacyPage';
+
+import ContestsPage from './components/sections/ContestsPage';
+import PublicProfilePage from './components/sections/PublicProfilePage';
+import { useEffect } from 'react';
 
 function App() {
+  const { loading } = useAuth();
+  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile'>('home');
+  const [selectedQuestionNo, setSelectedQuestionNo] = useState<number | null>(null);
+  const [publicUsername, setPublicUsername] = useState<string>('');
+
+  // Handle URL-based routing
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const path = window.location.pathname;
+
+      if (path.startsWith('/u/')) {
+        // Public profile: /u/:username
+        const username = path.split('/')[2];
+        if (username) {
+          setPublicUsername(username);
+          setView('public-profile');
+        }
+      } else if (path.startsWith('/problems/')) {
+        // Direct problem link: /problems/:questionNo
+        const no = parseInt(path.split('/')[2], 10);
+        if (!isNaN(no)) {
+          setSelectedQuestionNo(no);
+          setView('solve');
+        }
+      } else if (path === '/problems') {
+        setView('problems');
+      } else if (path === '/') {
+        setView('home');
+      }
+    };
+
+    handleLocationChange();
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
+  }, []);
+
+  const handleSolve = (questionNo: number) => {
+    setSelectedQuestionNo(questionNo);
+    setView('solve');
+    window.history.pushState({}, '', `/problems/${questionNo}`);
+  };
+
+  if (loading) {
+    return <FullPageLoader />;
+  }
+
+  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile') => {
+    setView(target);
+    if (target !== 'public-profile') {
+      setPublicUsername('');
+    }
+    if (target !== 'solve') {
+      setSelectedQuestionNo(null);
+      // Update URL to match the target view
+      if (target === 'problems') {
+        window.history.pushState({}, '', '/problems');
+      } else if (target === 'home') {
+        window.history.pushState({}, '', '/');
+      } else {
+        window.history.pushState({}, '', '/');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-black flex flex-col">
-      <Navbar />
-      <Hero />
-      <Features />
-      <ProblemShowcase />
-      <Statistics />
-      <Features2 />
-      <Testimonials />
-      <CTA />
-      <Footer />
-    </div>
+    <TooltipProvider>
+      <Background />
+      <div className={`${view === 'solve' ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-transparent flex flex-col relative z-10`}>
+        <Navbar onNavigate={handleNavigate} currentView={view} />
+
+        <main className="flex-1 flex flex-col min-h-0">
+          {view === 'home' && (
+            <>
+              <Hero onNavigate={handleNavigate} />
+              <AiTeacherFeature />
+              <BadgeShowcase />
+              <ProblemShowcase onNavigate={handleNavigate} />
+              <Statistics />
+              <Features2 onNavigate={handleNavigate} />
+              <Testimonials />
+              <CTA onNavigate={handleNavigate} />
+            </>
+          )}
+
+          {view === 'problems' && (
+            <ProblemsPage onSolve={handleSolve} />
+          )}
+
+          {view === 'solve' && selectedQuestionNo !== null && (
+            <SolvePage
+              questionNo={selectedQuestionNo}
+              onBack={() => {
+                setView('problems');
+                setSelectedQuestionNo(null);
+                window.history.pushState({}, '', '/problems');
+              }}
+            />
+          )}
+
+          {view === 'leaderboard' && (
+            <LeaderboardPage />
+          )}
+
+          {view === 'faq' && (
+            <FAQPage />
+          )}
+
+          {view === 'privacy' && (
+            <PrivacyPage />
+          )}
+
+          {view === 'contests' && (
+            <ContestsPage />
+          )}
+
+          {view === 'public-profile' && (
+            <PublicProfilePage 
+              username={publicUsername} 
+              onSolve={handleSolve}
+            />
+          )}
+        </main>
+
+        {view !== 'solve' && <Footer onNavigate={handleNavigate} />}
+      </div>
+    </TooltipProvider>
   )
 }
 
-export default App
+export default App;

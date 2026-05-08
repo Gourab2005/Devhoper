@@ -1,4 +1,8 @@
-import { getProfile as getProfileRepo, updateProfile as updateProfileRepo } from "./profile.repository.js";
+import { 
+  getProfile as getProfileRepo, 
+  updateProfile as updateProfileRepo,
+  getProfileByUsername as getProfileByUsernameRepo
+} from "./profile.repository.js";
 import { uploadToCloudinary } from "../../utils/upload.js";
 
 export const getProfile = async (userId) => {
@@ -19,4 +23,14 @@ export const updateProfile = async (userId, body, file) => {
   };
 
   return await updateProfileRepo(userId, data);
+};
+
+export const getPublicProfileByUsername = async (username) => {
+  const profile = await getProfileByUsernameRepo(username);
+  if (!profile) return null;
+
+  // Remove sensitive fields
+  const { password, email, id, _id, ...publicProfile } = profile;
+  console.log("api called");
+  return publicProfile;
 };

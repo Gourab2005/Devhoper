@@ -37,9 +37,13 @@ const categories = [
   },
 ];
 
-export default function ProblemShowcase() {
+interface ProblemShowcaseProps {
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests') => void;
+}
+
+export default function ProblemShowcase({ onNavigate }: ProblemShowcaseProps) {
   return (
-    <section id="problems" className="w-full section-padding bg-gradient-to-b from-black to-gray-950 relative overflow-hidden">
+    <section id="problems" className="w-full section-padding bg-transparent relative overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 opacity-10">
         <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-gray-600 rounded-full blur-3xl" />
@@ -60,7 +64,7 @@ export default function ProblemShowcase() {
         </div>
 
         {/* Categories Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+        {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {categories.map((category) => {
             const Icon = category.icon;
             return (
@@ -84,13 +88,14 @@ export default function ProblemShowcase() {
               </Card>
             );
           })}
-        </div>
+        </div> */}
 
         {/* CTA */}
         <div className="text-center">
           <Button
             size="lg"
             variant="outline"
+            onClick={() => onNavigate('problems')}
             className="text-white border-gray-700 hover:border-gray-500 hover:bg-gray-900/50"
           >
             Browse All Problems
