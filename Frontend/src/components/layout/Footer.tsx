@@ -40,7 +40,7 @@ export default function Footer({
             {/* Brand Section */}
             <div className="lg:col-span-1">
               <div className="flex items-center space-x-2 mb-4">
-                <img src="/D.png" alt="Devhoper" className="h-8 w-8" />
+                <img src="https://res.cloudinary.com/dnivbb6tf/image/upload/f_auto,q_auto,w_1200,c_limit/D_brhpya.png" alt="Devhoper" className="h-8 w-8" />
                 <span className="text-xl font-bold text-gradient">
                   Devhoper
                 </span>

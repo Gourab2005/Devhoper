@@ -138,7 +138,7 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
 
           {/* Logo */}
           <div className="relative z-10 flex flex-col items-start gap-4">
-            <img src="/D.png" alt="Devhoper" className="h-24 w-24 object-contain drop-shadow-2xl" />
+            <img src="https://res.cloudinary.com/dnivbb6tf/image/upload/f_auto,q_auto,w_1200,c_limit/D_brhpya.png" alt="Devhoper" className="h-24 w-24 object-contain drop-shadow-2xl" />
             <span className="text-white font-black text-4xl tracking-tighter">Devhoper</span>
           </div>
 

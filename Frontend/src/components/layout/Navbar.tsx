@@ -54,7 +54,7 @@ export default function Navbar({
               className="flex items-center space-x-2 cursor-pointer"
               onClick={() => onNavigate('home')}
             >
-              <img src="/D.png" alt="Devhoper" className="h-8 w-8" />
+              <img src="https://res.cloudinary.com/dnivbb6tf/image/upload/f_auto,q_auto,w_1200,c_limit/D_brhpya.png" alt="Devhoper" className="h-8 w-8" />
               <span className="text-xl font-bold text-gradient">
                 Devhoper
               </span>

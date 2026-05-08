@@ -10,7 +10,7 @@ export default function FullPageLoader() {
         {/* Logo or Main Icon */}
         <div className="relative flex flex-col items-center gap-6">
           <div className="h-16 w-16 bg-gradient-to-br from-gray-800 to-black border border-gray-700 rounded-2xl flex items-center justify-center shadow-2xl">
-            <img src="/D.png" alt="Devhoper" className="h-10 w-10" />
+            <img src="https://res.cloudinary.com/dnivbb6tf/image/upload/f_auto,q_auto,w_1200,c_limit/D_brhpya.png" alt="Devhoper" className="h-10 w-10" />
           </div>
           
           <div className="flex flex-col items-center gap-2">
