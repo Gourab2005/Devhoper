@@ -2,10 +2,9 @@ import React from 'react';
 
 interface EngineerAvatarProps {
   isTalking: boolean;
-  emotion?: 'neutral' | 'curious' | 'explaining';
 }
 
-const EngineerAvatar: React.FC<EngineerAvatarProps> = ({ isTalking, emotion = 'neutral' }) => {
+const EngineerAvatar: React.FC<EngineerAvatarProps> = ({ isTalking }) => {
   return (
     <div className="w-48 h-48 drop-shadow-2xl transition-transform duration-300 hover:scale-105">
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">

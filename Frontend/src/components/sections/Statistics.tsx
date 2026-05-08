@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, useInView, useSpring, useTransform } from 'framer-motion';
-import { Users, TrendingUp, Award, Clock, Globe, Code2, Rocket, Zap } from 'lucide-react';
+import { Users, Award, Code2, Zap } from 'lucide-react';
 
 const CountUp = ({ value }: { value: string }) => {
   const ref = useRef(null);

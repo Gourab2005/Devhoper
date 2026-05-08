@@ -6,8 +6,8 @@ const topicCache: Record<string, Question[]> = {};
 const questionCache: Record<number, Question> = {};
 
 // Track pending requests to avoid concurrent duplicate calls
-const pendingTopics: Record<string, Promise<Question[]>> = {};
-const pendingQuestions: Record<number, Promise<Question>> = {};
+const pendingTopics: Record<string, Promise<Question[]> | undefined> = {};
+const pendingQuestions: Record<number, Promise<Question> | undefined> = {};
 
 export const getQuestionsByTopic = async (topic: string): Promise<Question[]> => {
   if (topicCache[topic]) {

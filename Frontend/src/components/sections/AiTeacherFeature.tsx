@@ -1,6 +1,6 @@
 import React from 'react';
 import EngineerAvatar from '../ai-teacher/EngineerAvatar';
-import { Sparkles, Brain, Mic, MessageSquare, Shield } from 'lucide-react';
+import { Sparkles, Brain, Mic, Shield } from 'lucide-react';
 
 const AiTeacherFeature: React.FC = () => {
   const features = [

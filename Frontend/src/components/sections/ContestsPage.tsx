@@ -1,5 +1,3 @@
-import React from 'react';
-import { Trophy, Rocket, Sparkles, Timer, Users } from 'lucide-react';
 
 const ContestsPage = () => {
   return (

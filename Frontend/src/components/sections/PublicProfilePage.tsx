@@ -32,7 +32,7 @@ const StatCard = ({ label, value, sub }: { label: string; value: number | string
 
 // Simple caching and promise deduplication to prevent duplicate API requests
 const profileCache: { [key: string]: any } = {};
-const pendingPromises: { [key: string]: Promise<any> } = {};
+const pendingPromises: { [key: string]: Promise<any> | undefined } = {};
 
 const fetchProfileData = (username: string): Promise<any> => {
   if (profileCache[username]) {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Shield, Lock, EyeOff, Zap, Database, ServerOff, ShieldCheck } from 'lucide-react';
 
 const PrivacyPage = () => {

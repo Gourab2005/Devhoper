@@ -190,7 +190,7 @@ const StreakStats: React.FC<StreakStatsProps> = ({ onSolve }) => {
           <div className="flex gap-2">
             <Select
               value={selectedMonth.toString()}
-              onValueChange={(val) => setSelectedMonth(parseInt(val))}
+              onValueChange={(val) => setSelectedMonth(parseInt(val || '0'))}
             >
               <SelectTrigger className="w-[100px] h-8 bg-zinc-800/50 border-zinc-700 text-[11px] focus:ring-1 focus:ring-zinc-600">
                 <SelectValue placeholder="Month" />
@@ -205,7 +205,7 @@ const StreakStats: React.FC<StreakStatsProps> = ({ onSolve }) => {
             </Select>
             <Select
               value={selectedYear.toString()}
-              onValueChange={(val) => setSelectedYear(parseInt(val))}
+              onValueChange={(val) => setSelectedYear(parseInt(val || '0'))}
             >
               <SelectTrigger className="w-[75px] h-8 bg-zinc-800/50 border-zinc-700 text-[11px] focus:ring-1 focus:ring-zinc-600">
                 <SelectValue placeholder="Year" />
@@ -351,8 +351,8 @@ const StreakStats: React.FC<StreakStatsProps> = ({ onSolve }) => {
                   {/* Decorative corner stars for high ranks */}
                   {currentMilestones.indexOf(currentBadge) >= 2 && (
                     <div className="absolute -top-1 -right-1">
-                      <div className={`p-1 rounded-full bg-zinc-900 border ${activeBadge.border.split(' ')[0].replace('from', 'border')} shadow-lg animate-bounce`}>
-                        <div className={`w-1 h-1 rounded-full ${activeBadge.color.replace('text', 'bg')}`} />
+                      <div className={`p-1 rounded-full bg-zinc-900 border ${currentBadge.border.split(' ')[0].replace('from', 'border')} shadow-lg animate-bounce`}>
+                        <div className={`w-1 h-1 rounded-full ${currentBadge.color.replace('text', 'bg')}`} />
                       </div>
                     </div>
                   )}

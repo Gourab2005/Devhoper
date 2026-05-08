@@ -1,4 +1,4 @@
-import { ArrowRight, Trophy, Zap, Target, Sparkles, Code2 } from 'lucide-react';
+import { ArrowRight, Trophy, Zap, Code2 } from 'lucide-react';
 import { Button } from '../ui/button';
 
 interface Features2Props {

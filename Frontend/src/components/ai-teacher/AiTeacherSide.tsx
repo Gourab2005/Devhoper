@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import EngineerAvatar from './EngineerAvatar';
-import ChatBubble from './ChatBubble';
 import ChatWindow from './ChatWindow';
 import ApiKeyModal from './ApiKeyModal';
 import { getApiKey } from '../../services/aiTeacherService';

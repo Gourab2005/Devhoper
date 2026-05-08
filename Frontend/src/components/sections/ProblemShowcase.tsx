@@ -1,41 +1,4 @@
-import { Code2, Cpu, Database, Layers } from 'lucide-react';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-
-const categories = [
-  {
-    id: 1,
-    name: 'Frontend',
-    icon: Layers,
-    color: 'from-blue-400 to-indigo-500',
-    problems: 128,
-    description: 'React, Vue, Angular, CSS, Performance',
-  },
-  {
-    id: 2,
-    name: 'Backend',
-    icon: Cpu,
-    color: 'from-purple-400 to-pink-500',
-    problems: 156,
-    description: 'Node.js, Python, Java, APIs',
-  },
-  {
-    id: 3,
-    name: 'DevOps & Deployment',
-    icon: Code2,
-    color: 'from-emerald-400 to-teal-500',
-    problems: 92,
-    description: 'Docker, Kubernetes, CI/CD, Cloud',
-  },
-  {
-    id: 4,
-    name: 'Databases',
-    icon: Database,
-    color: 'from-amber-400 to-orange-500',
-    problems: 84,
-    description: 'SQL, NoSQL, Optimization, Design',
-  },
-];
 
 interface ProblemShowcaseProps {
   onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests') => void;

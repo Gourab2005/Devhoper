@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Mic, MicOff, Loader2, X } from 'lucide-react';
-import { Button } from '../ui/button';
 import { chatWithTeacher, type Message } from '../../services/aiTeacherService';
 
 interface ChatWindowProps {

@@ -6,7 +6,6 @@ import { Button } from '../ui/button';
 import { Loader2, ArrowLeft, CheckCircle2, Sparkles, Trophy, Lightbulb, RotateCcw, Lock, LogIn } from 'lucide-react';
 import { judgeSolution, type JudgeResponse } from '../../services/aiService';
 import { getSubmission, saveSubmission, type StoredSubmission } from '../../services/submissionService';
-import AiTeacher from '../ai-teacher/AiTeacher';
 import AiTeacherSide from '../ai-teacher/AiTeacherSide';
 import { Brain } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';

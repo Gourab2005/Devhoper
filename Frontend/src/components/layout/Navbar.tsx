@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Menu, User as UserIcon, LogOut, Settings } from 'lucide-react';
+import { Menu, User as UserIcon, LogOut } from 'lucide-react';
 import { Button } from '../ui/button';
 import AuthModal from '../auth/AuthModal';
 import ProfileModal from '../profile/ProfileModal';

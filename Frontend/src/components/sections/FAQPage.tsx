@@ -1,13 +1,11 @@
-import React from 'react';
+import { useState } from 'react';
 import { 
   Plus, 
   Minus, 
   HelpCircle, 
   MessageCircle, 
   Zap, 
-  ShieldCheck, 
-  Code2, 
-  Smartphone 
+  Code2 
 } from 'lucide-react';
 
 const faqs = [
@@ -56,7 +54,7 @@ const faqs = [
 ];
 
 const FAQPage = () => {
-  const [openIndex, setOpenIndex] = React.useState<string | null>(null);
+  const [openIndex, setOpenIndex] = useState<string | null>(null);
 
   return (
     <div className="max-w-4xl mx-auto py-24 px-4">
