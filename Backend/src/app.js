@@ -12,5 +12,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/v1",routes);
+app.get("/ping",(req,res)=>{
+  res.send("pong");
+})
 
 export default app;
