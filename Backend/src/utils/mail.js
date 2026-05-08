@@ -1,11 +1,26 @@
-import { transporter } from "../config/mail.js";
+import dotenv from "dotenv";
+dotenv.config();
 
 export const sendOTPEmail = async (to, otp) => {
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
-    to,
-    subject: "Your OTP Code",
-    html: `<!DOCTYPE html>
+  const apiKey = process.env.BREVO_API_KEY || process.env.BREVO_PASS;
+  if (!apiKey) {
+    throw new Error("Brevo credentials missing. Please set BREVO_API_KEY or BREVO_PASS in your environment variables.");
+  }
+
+  const senderEmail = process.env.EMAIL_FROM || "no-reply@devhoper.com";
+  
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: "Devhoper", email: senderEmail },
+      to: [{ email: to }],
+      subject: "Your OTP Code - Devhoper",
+      htmlContent: `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
@@ -124,6 +139,12 @@ export const sendOTPEmail = async (to, otp) => {
     </div>
   </div>
 </body>
-</html>`,
+</html>`
+    })
   });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(`Brevo HTTP Send Error: ${response.status} - ${JSON.stringify(errorData)}`);
+  }
 };
