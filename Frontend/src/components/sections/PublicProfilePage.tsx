@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Code2, Target, CheckCircle2, Award, ExternalLink, GitBranch, Globe } from 'lucide-react';
+import { Trophy, Code2, Target, CheckCircle2, Award, ExternalLink } from 'lucide-react';
 import { SOLVE_BADGES } from '../../constants/badges';
 
 interface PublicProfileData {
@@ -15,6 +15,7 @@ interface PublicProfileData {
   bio?: string;
   github?: string;
   linkedin?: string;
+  website?: string;
   hoperCoin?: number;
 }
 
@@ -173,14 +174,14 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
               )}
 
               {/* Social links */}
-              {(profile.github || profile.linkedin) && (
-                <div className="mt-5 flex gap-3">
+              {(profile.github || profile.linkedin || profile.website) && (
+                <div className="mt-5 flex flex-wrap gap-3">
                   {profile.github && (
                     <a
                       href={profile.github} target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-white/60 hover:text-white hover:border-blue-500/40 hover:bg-blue-500/10 transition-all"
                     >
-                      <GitBranch className="w-3.5 h-3.5" /> GitHub
+                      <i className="fa-brands fa-github text-sm" /> GitHub
                     </a>
                   )}
                   {profile.linkedin && (
@@ -188,7 +189,15 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
                       href={profile.linkedin} target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-white/60 hover:text-white hover:border-blue-500/40 hover:bg-blue-500/10 transition-all"
                     >
-                      <Globe className="w-3.5 h-3.5" /> LinkedIn
+                      <i className="fa-brands fa-linkedin text-sm" /> LinkedIn
+                    </a>
+                  )}
+                  {profile.website && (
+                    <a
+                      href={profile.website} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-white/60 hover:text-white hover:border-blue-500/40 hover:bg-blue-500/10 transition-all"
+                    >
+                      <i className="fa-solid fa-globe text-sm" /> Website
                     </a>
                   )}
                 </div>

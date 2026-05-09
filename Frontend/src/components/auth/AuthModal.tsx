@@ -80,8 +80,20 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
   const SlideIcon = slide.icon;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError(null);
+    let value = e.target.value;
+    if (e.target.name === 'username') {
+      value = value.toLowerCase();
+      if (/^\d/.test(value)) {
+        setError("Username must not start with a number");
+        value = value.replace(/^\d+/, '');
+      } else {
+        setError(null);
+      }
+    }
+    setFormData({ ...formData, [e.target.name]: value });
+    if (e.target.name !== 'username') {
+      setError(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -90,6 +102,12 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
     setError(null);
     try {
       if (mode === 'signup') {
+        if (formData.username !== formData.username.toLowerCase()) {
+          throw new Error("Username must be all lowercase");
+        }
+        if (/^\d/.test(formData.username)) {
+          throw new Error("Username must not start with a number");
+        }
         if (formData.password !== formData.confirmPassword) throw new Error("Passwords do not match");
         await authService.signup({ email: formData.email, password: formData.password, name: formData.name, username: formData.username });
         setMode('otp');

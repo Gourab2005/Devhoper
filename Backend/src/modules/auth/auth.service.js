@@ -8,6 +8,14 @@ export const signup = async ({ email, password, username }) => {
     throw new Error("Email, password and username required");
   }
 
+  if (username !== username.toLowerCase()) {
+    throw new Error("Username must be all lowercase with no capital letters");
+  }
+
+  if (/^\d/.test(username)) {
+    throw new Error("Username must not start with a number");
+  }
+
   const existingEmail = await getUserByEmail(email);
   if (existingEmail) throw new Error("Email already registered");
 
