@@ -3,7 +3,6 @@ import {
   Search, 
   RefreshCw, 
   Calendar, 
-  Sparkles, 
   TrendingUp, 
   AlertCircle,
   Building2,
@@ -14,7 +13,6 @@ import {
   Eye,
   ArrowUpRight,
   RotateCcw,
-  Activity
 } from 'lucide-react';
 import { getLeaderboard, type LeaderboardUser } from '@/services/leaderboardService';
 
@@ -909,7 +907,7 @@ const LeaderboardPage = () => {
 
                           const theme = getBuildingTheme(rank);
                           const isHovered = hoveredUser?.username === user.username;
-                          const isSelected = selectedUser?.username === user.username;
+                          // const isSelected = selectedUser?.username === user.username;
                           
                           // Dynamic highlighting during filter search matching
                           const matchesSearch = searchQuery.trim() !== '' && 
