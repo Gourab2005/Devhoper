@@ -142,6 +142,24 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
             )}
           </DialogHeader>
 
+          {/* Hopercoins Card */}
+          <div className="mb-6 p-4 rounded-2xl bg-zinc-950/40 border border-zinc-800/80 flex items-center justify-between shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-r from-amber-500/5 via-transparent to-transparent pointer-events-none" />
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.3)] group-hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] transition-all duration-300">
+                <span className="text-lg font-black text-black select-none">H</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-zinc-200 font-bold text-base leading-none">Hopercoin Balance</span>
+                <span className="text-xs text-zinc-500 font-medium mt-1">Earned by solving coding problems</span>
+              </div>
+            </div>
+            <div className="flex items-baseline gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-4 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+              <span className="text-xl font-extrabold text-amber-400">{user?.hoperCoin ?? 0}</span>
+              <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">HC</span>
+            </div>
+          </div>
+
           {error && (
             <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
               {error}

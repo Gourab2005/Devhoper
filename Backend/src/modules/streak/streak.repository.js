@@ -46,6 +46,7 @@ export const createOrUpdateDay = async (
         totalSolved: admin.firestore.FieldValue.increment(1),
         solvedQuestions: admin.firestore.FieldValue.arrayUnion(questionId),
         [difficultyField]: admin.firestore.FieldValue.increment(1),
+        hoperCoin: admin.firestore.FieldValue.increment(200),
         updatedAt: new Date(),
       });
     }

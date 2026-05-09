@@ -61,49 +61,52 @@ export default function Navbar({
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-8">
-              {navLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(link.view);
-                  }}
-                  className={`transition-colors text-sm font-medium ${
-                    currentView === link.view && (link.view !== 'home' || link.label === 'Features')
-                      ? 'text-white'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {link.label}
-                </a>
-              ))}
+            <div className="hidden md:flex items-center space-x-1">
+              {navLinks.map((link) => {
+                const isActive = currentView === link.view && (link.view !== 'home' || link.label === 'Features');
+                return (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(link.view);
+                    }}
+                    className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 border ${
+                      isActive
+                        ? 'text-white bg-white/5 border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+                        : 'text-zinc-400 hover:text-white bg-transparent border-transparent hover:bg-white/5 hover:border-white/5'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
             </div>
 
             {/* Auth Buttons */}
-            <div className="hidden md:flex items-center space-x-4">
+            <div className="hidden md:flex items-center space-x-3.5">
               {user ? (
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3.5">
                   <button 
                     onClick={() => setIsProfileOpen(true)}
-                    className="flex items-center gap-2 px-3 py-1 bg-gray-900 border border-gray-800 rounded-full hover:border-gray-600 transition-colors"
+                    className="flex items-center gap-2.5 px-4 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-full hover:border-zinc-700 hover:bg-zinc-800/80 transition-all active:scale-95 cursor-pointer shadow-sm"
                   >
                     {user.profilePic ? (
-                      <img src={user.profilePic} alt={user.name} className="h-6 w-6 rounded-full" />
+                      <img src={user.profilePic} alt={user.name} className="h-6 w-6 rounded-full border border-zinc-700" />
                     ) : (
-                      <UserIcon size={16} className="text-gray-400" />
+                      <UserIcon size={14} className="text-zinc-400" />
                     )}
-                    <span className="text-sm text-gray-300 font-medium">{user.name || user.email.split('@')[0]}</span>
+                    <span className="text-sm text-zinc-300 font-semibold">{user.name || user.email.split('@')[0]}</span>
                   </button>
                   
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={logout}
-                    className="text-gray-400 hover:text-white"
+                    className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10 p-2 rounded-full h-9 w-9 flex items-center justify-center transition-all cursor-pointer"
                   >
-                    <LogOut size={18} />
+                    <LogOut size={16} />
                   </Button>
                 </div>
               ) : (
@@ -112,14 +115,14 @@ export default function Navbar({
                     variant="ghost"
                     size="sm"
                     onClick={() => setAuthModal('signin')}
-                    className="text-gray-300 hover:text-white hover:bg-gray-800"
+                    className="text-zinc-300 hover:text-white hover:bg-zinc-900/50 px-4 py-2 rounded-full font-semibold transition-all cursor-pointer border border-transparent hover:border-zinc-800"
                   >
                     Sign In
                   </Button>
                   <Button
                     size="sm"
                     onClick={() => setAuthModal('signup')}
-                    className="bg-gradient-to-r from-gray-200 to-gray-100 text-black hover:from-gray-100 hover:to-white"
+                    className="bg-white text-black hover:bg-zinc-200 px-5 py-2 rounded-full font-bold transition-all active:scale-95 cursor-pointer shadow-md shadow-white/5"
                   >
                     Get Started
                   </Button>
@@ -129,86 +132,117 @@ export default function Navbar({
 
             {/* Mobile Menu Trigger */}
             <Sheet>
-              <SheetTrigger className="md:hidden text-gray-400 hover:text-white">
-                <Menu size={24} />
+              <SheetTrigger className="md:hidden p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 hover:border-zinc-700/80 text-zinc-400 hover:text-white transition-all active:scale-95 focus:outline-none cursor-pointer">
+                <Menu size={20} />
               </SheetTrigger>
-              <SheetContent side="right" className="bg-black border-gray-800 text-white">
-                <SheetHeader>
-                  <SheetTitle className="text-white text-left">Menu</SheetTitle>
+              <SheetContent 
+                side="right" 
+                className="bg-zinc-950/98 border-l border-zinc-900 text-white p-6 backdrop-blur-3xl w-[300px] sm:w-[380px] flex flex-col justify-between h-full gap-0"
+              >
+                <SheetHeader className="p-0 border-b border-zinc-900 pb-5 flex flex-row items-center justify-between pr-8">
+                  <div className="flex items-center space-x-2">
+                    <img 
+                      src="https://res.cloudinary.com/dnivbb6tf/image/upload/f_auto,q_auto,w_1200,c_limit/D_brhpya.png" 
+                      alt="Devhoper" 
+                      className="h-8 w-8" 
+                    />
+                    <SheetTitle className="text-xl font-bold text-gradient">
+                      Devhoper
+                    </SheetTitle>
+                  </div>
                 </SheetHeader>
-                <div className="flex flex-col gap-6 mt-8">
-                  {navLinks.map((link) => (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onNavigate(link.view);
-                      }}
-                      className={`text-lg font-medium transition-colors ${
-                        currentView === link.view && (link.view !== 'home' || link.label === 'Features')
-                          ? 'text-white'
-                          : 'text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                  <div className="flex flex-col gap-4 pt-6 border-t border-gray-800">
-                    {user ? (
-                      <>
+
+                <div className="flex flex-col gap-2 py-6 flex-grow">
+                  {navLinks.map((link) => {
+                    const isActive = currentView === link.view && (link.view !== 'home' || link.label === 'Features');
+                    return (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(link.view);
+                        }}
+                        className={`flex items-center px-4 py-3 rounded-xl text-base font-semibold transition-all duration-200 border ${
+                          isActive
+                            ? 'text-white bg-white/5 border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+                            : 'text-zinc-400 hover:text-white bg-transparent border-transparent hover:bg-white/5 hover:border-white/5'
+                        }`}
+                      >
+                        {link.label}
+                      </a>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-6 border-t border-zinc-900 mt-auto flex flex-col gap-4">
+                  {user ? (
+                    <>
+                      <div className="flex flex-col gap-2.5">
                         <button 
                           onClick={() => setIsProfileOpen(true)}
-                          className="flex items-center gap-3 px-3 py-2 bg-gray-900 rounded-lg text-left"
+                          className="flex items-center gap-3 px-4 py-3 bg-zinc-900/40 border border-zinc-800/60 rounded-xl text-left hover:bg-zinc-800/60 hover:border-zinc-700/60 transition-all active:scale-98 cursor-pointer"
                         >
-                          <UserIcon size={20} className="text-gray-400" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-200 font-medium">{user.name || user.email.split('@')[0]}</span>
-                            <span className="text-xs text-gray-500">Edit Profile</span>
+                          {user.profilePic ? (
+                            <img src={user.profilePic} alt={user.name} className="h-10 w-10 rounded-full border border-zinc-800" />
+                          ) : (
+                            <div className="h-10 w-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                              <UserIcon size={18} className="text-zinc-400" />
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-zinc-200 font-bold truncate text-sm">
+                              {user.name || user.email.split('@')[0]}
+                            </span>
+                            <span className="text-xs text-zinc-500 font-medium">Edit Profile</span>
                           </div>
                         </button>
+                        
                         {user.username && (
                           <button 
                             onClick={() => {
                               window.history.pushState({}, '', `/u/${user.username}`);
                               window.dispatchEvent(new Event('popstate'));
                             }}
-                            className="flex items-center gap-3 px-3 py-2 bg-gray-900 rounded-lg text-left"
+                            className="flex items-center gap-3 px-4 py-3 bg-zinc-900/40 border border-zinc-800/60 rounded-xl text-left hover:bg-zinc-800/60 hover:border-zinc-700/60 transition-all active:scale-98 cursor-pointer"
                           >
-                            <UserIcon size={20} className="text-gray-400" />
-                            <div className="flex flex-col">
-                              <span className="text-gray-200 font-medium">Public Profile</span>
-                              <span className="text-xs text-gray-500">View Public Page</span>
+                            <div className="h-10 w-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                              <UserIcon size={18} className="text-zinc-400" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-zinc-200 font-bold truncate text-sm">Public Profile</span>
+                              <span className="text-xs text-zinc-500 font-medium">View public page</span>
                             </div>
                           </button>
                         )}
-                        <Button
-                          variant="ghost"
-                          onClick={logout}
-                          className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                        >
-                          <LogOut size={18} className="mr-2" />
-                          Logout
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          variant="ghost"
-                          onClick={() => setAuthModal('signin')}
-                          className="w-full text-gray-300 hover:text-white hover:bg-gray-800"
-                        >
-                          Sign In
-                        </Button>
-                        <Button
-                          onClick={() => setAuthModal('signup')}
-                          className="w-full bg-gradient-to-r from-gray-200 to-gray-100 text-black hover:from-gray-100 hover:to-white"
-                        >
-                          Get Started
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                      </div>
+
+                      <Button
+                        variant="ghost"
+                        onClick={logout}
+                        className="w-full justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl py-6 font-semibold border border-red-500/5 hover:border-red-500/20 transition-all cursor-pointer"
+                      >
+                        <LogOut size={18} className="mr-2" />
+                        Logout
+                      </Button>
+                    </>
+                  ) : (
+                    <div className="flex flex-col gap-2.5">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setAuthModal('signin')}
+                        className="w-full text-zinc-300 hover:text-white hover:bg-zinc-900/60 rounded-xl py-6 font-semibold transition-all border border-transparent hover:border-zinc-800 cursor-pointer"
+                      >
+                        Sign In
+                      </Button>
+                      <Button
+                        onClick={() => setAuthModal('signup')}
+                        className="w-full bg-white text-black hover:bg-zinc-200 font-bold rounded-xl py-6 transition-all shadow-md active:scale-98 cursor-pointer"
+                      >
+                        Get Started
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </SheetContent>
             </Sheet>

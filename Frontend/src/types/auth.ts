@@ -9,6 +9,7 @@ export interface User {
   github?: string;
   website?: string;
   role: string;
+  hoperCoin?: number;
 }
 
 export interface AuthResponse {

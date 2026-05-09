@@ -15,6 +15,7 @@ interface PublicProfileData {
   bio?: string;
   github?: string;
   linkedin?: string;
+  hoperCoin?: number;
 }
 
 interface PublicProfilePageProps {
@@ -27,6 +28,14 @@ const StatCard = ({ label, value, sub }: { label: string; value: number | string
     <span className="text-3xl font-black text-white group-hover:text-blue-300 transition-colors">{value}</span>
     {sub && <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-widest mt-0.5">{sub}</span>}
     <span className="text-xs text-white/40 mt-1">{label}</span>
+  </div>
+);
+
+const CoinStatCard = ({ value }: { value: number }) => (
+  <div className="flex flex-col items-center justify-center p-5 rounded-2xl bg-amber-500/[0.02] border border-amber-500/10 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all duration-300 group shadow-[0_0_15px_rgba(245,158,11,0.02)]">
+    <span className="text-3xl font-black text-amber-400 group-hover:text-amber-300 transition-colors">{value}</span>
+    <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mt-0.5">Coins</span>
+    <span className="text-xs text-white/40 mt-1">Hopercoins Balance</span>
   </div>
 );
 
@@ -186,10 +195,16 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
               )}
             </div>
 
-            {/* Active badge */}
-            <div className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Active Member
+            {/* Hopercoin and Active badge */}
+            <div className="shrink-0 flex flex-row md:flex-col gap-3 items-center md:items-end">
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold shadow-[0_0_15px_rgba(245,158,11,0.15)] select-none">
+                <div className="h-4 w-4 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-black flex items-center justify-center text-[10px] font-black">H</div>
+                <span>{profile.hoperCoin ?? 0} Hopercoins</span>
+              </div>
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Active Member
+              </div>
             </div>
           </div>
         </motion.div>
@@ -199,12 +214,13 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4"
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4"
         >
           <StatCard label="Total Solved" value={profile.totalSolved || 0} />
           <StatCard label="Easy Problems" value={profile.easySolved || 0} sub="Easy" />
           <StatCard label="Medium Problems" value={profile.mediumSolved || 0} sub="Med" />
           <StatCard label="Hard Problems" value={profile.toughSolved || 0} sub="Hard" />
+          <CoinStatCard value={profile.hoperCoin ?? 0} />
         </motion.div>
 
         {/* ── Solving Breakdown + Achievements ── */}

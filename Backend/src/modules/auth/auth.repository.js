@@ -4,8 +4,12 @@ const COLLECTION = "users";
 
 export const createUser = async(data)=>{
     const ref = db.collection(COLLECTION).doc();
-    await ref.set(data);
-    return { id: ref.id, ...data };
+    const newUser = {
+        ...data,
+        hoperCoin: 0
+    };
+    await ref.set(newUser);
+    return { id: ref.id, ...newUser };
 }
 
 export const getUserByEmail = async(email)=>{
