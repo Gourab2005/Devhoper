@@ -11,9 +11,10 @@ import StreakStats from './StreakStats';
 
 const TOPICS = [
   { name: 'javascript', icon: 'fa-brands fa-js text-yellow-400' },
-  { name: 'basics', icon: 'fa-solid fa-cube text-blue-400' },
-  { name: 'react', icon: 'fa-brands fa-react text-sky-400' },
-  { name: 'node', icon: 'fa-brands fa-node-js text-lime-500' },
+  // { name: 'basics', icon: 'fa-solid fa-cube text-blue-400' },
+  // { name: 'react', icon: 'fa-brands fa-react text-sky-400' },
+  // { name: 'node', icon: 'fa-brands fa-node-js text-lime-500' },
+  { name: 'sql', icon: 'fa-solid fa-database text-cyan-400' },
 ];
 
 interface ProblemsPageProps {
