@@ -9,6 +9,8 @@ import { getSubmission, saveSubmission, type StoredSubmission } from '../../serv
 import AiTeacherSide from '../ai-teacher/AiTeacherSide';
 import { Brain } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import CodeEditor from '@uiw/react-textarea-code-editor';
+import '@uiw/react-textarea-code-editor/dist.css';
 
 interface SolvePageProps {
   questionNo: number;
@@ -56,6 +58,7 @@ const SolvePage: React.FC<SolvePageProps> = ({ questionNo, onBack }) => {
   const [result, setResult] = useState<JudgeResponse | null>(null);
   const [storedSubmission, setStoredSubmission] = useState<StoredSubmission | null>(null);
   const [isAiActive, setIsAiActive] = useState(false);
+  const [language, setLanguage] = useState('javascript');
 
   useEffect(() => {
     const submission = getSubmission(questionNo);
@@ -272,7 +275,20 @@ const SolvePage: React.FC<SolvePageProps> = ({ questionNo, onBack }) => {
         {!result ? (
           <div className="flex-1 flex flex-col p-6 md:p-8 space-y-4">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Your Solution</label>
+              <div className="flex items-center gap-4">
+                <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Your Solution</label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="bg-zinc-900/80 border border-zinc-800 rounded px-2 py-0.5 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700 cursor-pointer capitalize font-semibold"
+                >
+                  <option value="javascript">JavaScript</option>
+                  <option value="python">Python</option>
+                  <option value="cpp">C++</option>
+                  <option value="java">Java</option>
+                  <option value="sql">SQL</option>
+                </select>
+              </div>
               <div className="flex gap-2">
                  <span className="w-2 h-2 rounded-full bg-red-500/50"></span>
                  <span className="w-2 h-2 rounded-full bg-yellow-500/50"></span>
@@ -280,15 +296,42 @@ const SolvePage: React.FC<SolvePageProps> = ({ questionNo, onBack }) => {
               </div>
             </div>
             
-            <div className="flex-1 relative group min-h-[300px]">
-              <div className="absolute inset-0 bg-gradient-to-b from-blue-500/5 to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity rounded-xl pointer-events-none" />
-              <textarea
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                placeholder="Write your answer or code here..."
-                className="w-full h-full bg-zinc-900/40 border border-zinc-800 rounded-xl p-6 text-zinc-200 font-mono text-sm focus:outline-none focus:border-zinc-600 transition-all resize-none shadow-2xl"
-              />
-            </div>
+            {(() => {
+              const lineCount = Math.max(answer.split('\n').length, 1);
+              return (
+                <div className="flex-1 relative group min-h-[300px] h-[400px] bg-zinc-900/40 border border-zinc-800 rounded-xl overflow-auto shadow-2xl focus-within:border-zinc-600 transition-all flex">
+                  {/* Line numbers gutter */}
+                  <div className="sticky left-0 top-0 w-12 bg-zinc-950 border-r border-zinc-800/80 text-zinc-600 select-none font-mono text-xs py-6 text-right pr-3 flex flex-col z-10 shrink-0 self-stretch">
+                    {Array.from({ length: lineCount }).map((_, i) => (
+                      <div key={i} style={{ height: '24px', lineHeight: '24px' }}>
+                        {i + 1}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Code Editor */}
+                  <div className="flex-1 min-w-0">
+                    <CodeEditor
+                      value={answer}
+                      language={language}
+                      placeholder="Write your answer or code here..."
+                      onChange={(e) => setAnswer(e.target.value)}
+                      padding={24}
+                      data-color-mode="dark"
+                      style={{
+                        fontSize: 14,
+                        lineHeight: '24px',
+                        fontFamily: 'ui-monospace, SFMono-Regular, SF Mono, Consolas, Liberation Mono, Menlo, monospace',
+                        backgroundColor: 'transparent',
+                        whiteSpace: 'pre',
+                        minHeight: '100%',
+                      }}
+                      className="w-full text-zinc-200 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="pt-4 flex justify-end">
               <Button 

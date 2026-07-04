@@ -14,7 +14,7 @@ const footerLinks = [
   },
   {
     title: 'Legal',
-    links: ['Privacy', 'Terms', 'Security', 'Cookies'],
+    links: ['Privacy'],
   },
 ];
 
@@ -83,7 +83,7 @@ export default function Footer({
             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
               {/* Copyright */}
               <div className="text-sm text-gray-500">
-                © 2024 Devhoper. All rights reserved.
+                © 2026 Devhoper. All rights reserved.
               </div>
 
               {/* Social Links */}

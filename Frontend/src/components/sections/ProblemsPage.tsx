@@ -54,10 +54,12 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
   };
 
   const filteredQuestions = useMemo(() => {
-    return questions.filter(q => 
-      q.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      q.question_no.toString().includes(searchTerm)
-    );
+    return questions
+      .filter(q => 
+        q.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        q.question_no.toString().includes(searchTerm)
+      )
+      .sort((a, b) => a.question_no - b.question_no);
   }, [questions, searchTerm]);
 
   const getDifficultyColor = (difficulty: string) => {

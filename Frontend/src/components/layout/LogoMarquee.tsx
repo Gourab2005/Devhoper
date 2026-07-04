@@ -3,7 +3,7 @@ import React from 'react';
 const LogoMarquee: React.FC = () => {
   const logos = [
     { name: 'Firebase', color: '#FFCA28' },
-    { name: 'Supabase', color: '#3ECF8E' },
+    { name: 'Neon', color: '#00E699' },
     { name: 'GitHub', color: '#FFFFFF' },
     { name: 'HuggingFace', color: '#FFD21E' },
     { name: 'Groq', color: '#F55036' },
