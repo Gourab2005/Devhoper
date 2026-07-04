@@ -53,3 +53,27 @@ export const getQuestionByNo = async (questionNo: number): Promise<Question> => 
 
 export const isTopicCached = (topic: string): boolean => !!topicCache[topic];
 export const isQuestionCached = (questionNo: number): boolean => !!questionCache[questionNo];
+
+let dailyCache: Question | null = null;
+let pendingDaily: Promise<Question> | null = null;
+
+export const getDailyQuestion = async (): Promise<Question> => {
+  if (dailyCache) {
+    return dailyCache;
+  }
+  if (pendingDaily) {
+    return pendingDaily;
+  }
+
+  const promise = api.get('/questions/daily/practice').then((response) => {
+    dailyCache = response.data;
+    pendingDaily = null;
+    return response.data;
+  }).catch((err) => {
+    pendingDaily = null;
+    throw err;
+  });
+
+  pendingDaily = promise;
+  return promise;
+};

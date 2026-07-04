@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getQuestionsByTopic, isTopicCached } from '../../services/questionService';
+import { getQuestionsByTopic, isTopicCached, getDailyQuestion } from '../../services/questionService';
 import type { Question } from '../../types/question';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Loader2, Search, ChevronLeft, ChevronRight, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Loader2, Search, ChevronLeft, ChevronRight, ChevronDown, CheckCircle2, Brain } from 'lucide-react';
 import { isQuestionAttempted } from '../../services/submissionService';
 import StreakStats from './StreakStats';
 
@@ -32,10 +32,23 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 10;
+  const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
 
   useEffect(() => {
     fetchQuestions();
   }, [selectedTopic]);
+
+  useEffect(() => {
+    const fetchDaily = async () => {
+      try {
+        const dq = await getDailyQuestion();
+        setDailyQuestion(dq);
+      } catch (err) {
+        console.error('Failed to fetch daily question:', err);
+      }
+    };
+    fetchDaily();
+  }, []);
 
   const fetchQuestions = async () => {
     const cached = isTopicCached(selectedTopic);
@@ -124,6 +137,56 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
         </div>
       </div>
 
+      {dailyQuestion && (
+        <div className="relative mb-8 rounded-xl overflow-hidden p-[1.5px] bg-gradient-to-r from-amber-500/80 via-yellow-500/80 to-amber-500/80 shadow-[0_0_25px_rgba(245,158,11,0.18)] hover:shadow-[0_0_35px_rgba(245,158,11,0.28)] transition-all duration-500 group/daily">
+          {/* Glowing background animation */}
+          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-amber-500/10 opacity-50 blur-xl group-hover/daily:opacity-80 transition-opacity" />
+          
+          <div className="relative bg-zinc-950 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-zinc-900/50">
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.1)] group-hover/daily:scale-105 transition-transform duration-300 w-10 h-10 flex items-center justify-center">
+                <Brain className="w-5 h-5 animate-pulse" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+                    Daily Challenge
+                  </span>
+                  <span className="text-zinc-500 text-xs font-mono">
+                    #{dailyQuestion.question_no.toString().padStart(2, '0')}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white tracking-tight capitalize flex items-center gap-2 group-hover/daily:text-amber-400 transition-colors">
+                  {dailyQuestion.title}
+                  {isQuestionAttempted(dailyQuestion.question_no) && (
+                    <CheckCircle2 size={16} className="text-emerald-500 flex-shrink-0" />
+                  )}
+                </h3>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Badge variant="outline" className={`text-[10px] h-4.5 px-2 capitalize font-semibold border-amber-500/20 bg-amber-500/5 text-amber-400`}>
+                    {dailyQuestion.difficulty}
+                  </Badge>
+                  {dailyQuestion.topics.map((t) => (
+                    <span key={t} className="text-[9px] text-zinc-400 bg-zinc-900/60 px-2 py-0.5 rounded border border-zinc-800/80 capitalize font-medium">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            
+            <div className="shrink-0 flex items-center justify-end">
+              <Button
+                onClick={() => onSolve(dailyQuestion.question_no)}
+                className="w-full sm:w-auto h-9.5 px-6 rounded-lg text-xs font-bold transition-all duration-300 bg-amber-500 text-zinc-950 hover:bg-amber-600 shadow-md shadow-amber-500/10 hover:shadow-lg hover:shadow-amber-500/25 active:scale-95"
+              >
+                Solve Challenge
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-zinc-400 uppercase tracking-wider">
@@ -174,6 +237,12 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
                         {q.title}
                         {isQuestionAttempted(q.question_no) && (
                           <CheckCircle2 size={14} className="text-emerald-500 flex-shrink-0" />
+                        )}
+                        {q.DCP && (
+                          <span className="text-[9px] font-bold text-amber-400 uppercase tracking-widest bg-amber-500/10 px-1.5 py-0.5 rounded-full border border-amber-500/20 inline-flex items-center gap-1 font-sans">
+                            <Brain size={10} className="animate-pulse" />
+                            Daily
+                          </span>
                         )}
                       </div>
                     </td>

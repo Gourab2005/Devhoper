@@ -8,4 +8,5 @@ export type Question = {
   difficulty: Difficulty;
   topics: string[];
   tags: string[];
+  DCP?: boolean;
 };

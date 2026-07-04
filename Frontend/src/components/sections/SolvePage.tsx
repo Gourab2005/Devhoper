@@ -170,6 +170,12 @@ const SolvePage: React.FC<SolvePageProps> = ({ questionNo, onBack }) => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {question.DCP && (
+                <Badge variant="outline" className="border-amber-500/20 bg-amber-500/5 text-amber-400 flex items-center gap-1.5 font-bold capitalize">
+                  <Brain size={10} className="animate-pulse" />
+                  Daily Challenge
+                </Badge>
+              )}
               <Badge variant="outline" className={`capitalize ${
                 question.difficulty === 'easy' ? 'text-green-500 border-green-500/20 bg-green-500/5' :
                 question.difficulty === 'medium' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/5' :

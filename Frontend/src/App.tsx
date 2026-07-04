@@ -25,12 +25,34 @@ import PrivacyPage from './components/sections/PrivacyPage';
 import ContestsPage from './components/sections/ContestsPage';
 import PublicProfilePage from './components/sections/PublicProfilePage';
 import { useEffect } from 'react';
+import { getDailyQuestion } from './services/questionService';
+import type { Question } from './types/question';
+import DailyChallengeModal from './components/common/DailyChallengeModal';
 
 function App() {
   const { loading } = useAuth();
   const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile'>('home');
   const [selectedQuestionNo, setSelectedQuestionNo] = useState<number | null>(null);
   const [publicUsername, setPublicUsername] = useState<string>('');
+  const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
+  const [showDailyModal, setShowDailyModal] = useState(false);
+
+  useEffect(() => {
+    const hasShown = sessionStorage.getItem('hasShownDailyPopup');
+    if (!hasShown) {
+      const fetchDaily = async () => {
+        try {
+          const dq = await getDailyQuestion();
+          setDailyQuestion(dq);
+          setShowDailyModal(true);
+          sessionStorage.setItem('hasShownDailyPopup', 'true');
+        } catch (err) {
+          console.error('Failed to fetch daily question for popup:', err);
+        }
+      };
+      fetchDaily();
+    }
+  }, []);
 
   // Handle URL-based routing
   useEffect(() => {
@@ -152,6 +174,18 @@ function App() {
         </main>
 
         {view !== 'solve' && <Footer onNavigate={handleNavigate} />}
+        
+        {dailyQuestion && (
+          <DailyChallengeModal
+            isOpen={showDailyModal}
+            onClose={() => setShowDailyModal(false)}
+            onSolve={(qNo) => {
+              setShowDailyModal(false);
+              handleSolve(qNo);
+            }}
+            question={dailyQuestion}
+          />
+        )}
       </div>
     </TooltipProvider>
   )
