@@ -10,7 +10,7 @@ const footerLinks = [
   },
   {
     title: 'Resources',
-    links: ['Docs', 'Guides', 'Community', 'FAQ'],
+    links: [ 'Community', 'FAQ'],
   },
   {
     title: 'Legal',

@@ -108,7 +108,7 @@ function App() {
               <Statistics />
               <Features2 onNavigate={handleNavigate} />
               <Testimonials />
-              <CTA onNavigate={handleNavigate} />
+              {/* <CTA onNavigate={handleNavigate} /> */}
             </>
           )}
 

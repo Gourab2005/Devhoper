@@ -82,7 +82,7 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let value = e.target.value;
     if (e.target.name === 'username') {
-      value = value.toLowerCase();
+      value = value.toLowerCase().replace(/[^a-z0-9]/g, '');
       if (/^\d/.test(value)) {
         setError("Username must not start with a number");
         value = value.replace(/^\d+/, '');
@@ -102,6 +102,9 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
     setError(null);
     try {
       if (mode === 'signup') {
+        if (/[^a-z0-9]/.test(formData.username)) {
+          throw new Error("Username must contain only letters and numbers with no spaces");
+        }
         if (formData.username !== formData.username.toLowerCase()) {
           throw new Error("Username must be all lowercase");
         }
