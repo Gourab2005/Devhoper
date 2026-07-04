@@ -6,7 +6,7 @@ import ProblemShowcase from './components/sections/ProblemShowcase';
 import Statistics from './components/sections/Statistics';
 import Features2 from './components/sections/Features2';
 import Testimonials from './components/sections/Testimonials';
-import CTA from './components/sections/CTA';
+// import CTA from './components/sections/CTA';
 import BadgeShowcase from './components/sections/BadgeShowcase';
 import AiTeacherFeature from './components/sections/AiTeacherFeature';
 import Footer from './components/layout/Footer';
