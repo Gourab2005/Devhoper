@@ -85,3 +85,16 @@ export const deleteQuestion = async (req, res) => {
     res.status(500).send({ error: err.message });
   }
 };
+
+export const getDailyPracticeProblem = async (req, res) => {
+  try {
+    const data = await service.getDailyProblem();
+    if (!data) {
+      return res.status(404).send({ error: 'No daily practice problem available' });
+    }
+    res.send(data);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send({ error: err.message });
+  }
+};

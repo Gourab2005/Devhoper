@@ -5,6 +5,7 @@ const router = express.Router();
 
 router.post('/', controller.createQuestion);
 router.get('/', controller.getAllQuestions);
+router.get('/daily/practice', controller.getDailyPracticeProblem);
 router.get('/question-no/:question_no', controller.getQuestionByQuestionNo);
 router.get('/:id', controller.getQuestionById);
 router.get('/:id/full', controller.getFullQuestion); // use this fucntion directly in ai judge dont expose api
