@@ -1,95 +1,81 @@
-import supabase from '../../config/supabaseClient.js';
+import sql from '../../config/db.js';
 
 export const insertQuestion = async (payload) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .insert([payload])
-    .select();
-
-  if (error) throw error;
-  return data;
+  const { question_no, title, question, answer, difficulty, topics, tags } = payload;
+  return await sql`
+    INSERT INTO questions (question_no, title, question, answer, difficulty, topics, tags)
+    VALUES (${question_no}, ${title}, ${question}, ${answer}, ${difficulty}, ${topics}, ${tags})
+    RETURNING *
+  `;
 };
 
 export const fetchAllQuestions = async () => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, question_no, title, question, difficulty, topics, tags');
-
-  if (error) throw error;
-  return data;
+  return await sql`
+    SELECT id, question_no, title, question, difficulty, topics, tags FROM questions
+  `;
 };
 
 export const fetchQuestionById = async (id) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, question_no, title, question, difficulty, topics, tags')
-    .eq('id', id)
-    .single();
-
-  if (error) throw error;
-  return data;
+  const result = await sql`
+    SELECT id, question_no, title, question, difficulty, topics, tags FROM questions WHERE id = ${id}
+  `;
+  return result[0] || null;
 };
 
 export const fetchQuestionByQuestionNo = async (question_no) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, question_no, title, question, difficulty, topics, tags')
-    .eq('question_no', question_no)
-    .single();
-
-  if (error) throw error;
-  return data;
+  const result = await sql`
+    SELECT id, question_no, title, question, difficulty, topics, tags FROM questions WHERE question_no = ${question_no}
+  `;
+  return result[0] || null;
 };
 
 export const fetchFullQuestionByQuestionNo = async (question_no) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('question_no', question_no)
-    .single();
-
-  if (error) throw error;
-  return data;
+  const result = await sql`
+    SELECT * FROM questions WHERE question_no = ${question_no}
+  `;
+  return result[0] || null;
 };
 
 export const fetchFullQuestionById = async (id) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (error) throw error;
-  return data;
+  const result = await sql`
+    SELECT * FROM questions WHERE id = ${id}
+  `;
+  return result[0] || null;
 };
 
 export const fetchByTopic = async (topic) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, question_no, title, difficulty, topics')
-    .contains('topics', [topic]);
-
-  if (error) throw error;
-  return data;
+  return await sql`
+    SELECT id, question_no, title, difficulty, topics FROM questions WHERE ${topic} = ANY(topics)
+  `;
 };
 
 export const updateQuestionById = async (id, payload) => {
-  const { data, error } = await supabase
-    .from('questions')
-    .update(payload)
-    .eq('id', id)
-    .select();
+  const keys = Object.keys(payload).filter((key) => payload[key] !== undefined);
+  if (keys.length === 0) {
+    return await sql`SELECT * FROM questions WHERE id = ${id}`;
+  }
 
-  if (error) throw error;
-  return data;
+  const setClauses = [];
+  const values = [];
+  keys.forEach((key, index) => {
+    setClauses.push(`"${key}" = $${index + 1}`);
+    values.push(payload[key]);
+  });
+
+  values.push(id);
+  const query = `
+    UPDATE questions
+    SET ${setClauses.join(', ')}
+    WHERE id = $${values.length}
+    RETURNING *
+  `;
+
+  return await sql.query(query, values);
 };
 
 export const deleteQuestionById = async (id) => {
-  const { error } = await supabase
-    .from('questions')
-    .delete()
-    .eq('id', id);
-
-  if (error) throw error;
+  await sql`
+    DELETE FROM questions WHERE id = ${id}
+  `;
   return true;
-};
+};
