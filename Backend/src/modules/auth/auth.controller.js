@@ -26,3 +26,21 @@ export const login = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
+export const requestForgotPassword = async (req, res) => {
+  try {
+    const result = await authService.requestForgotPassword(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const verifyForgotPassword = async (req, res) => {
+  try {
+    const result = await authService.verifyForgotPassword(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};

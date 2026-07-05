@@ -1,5 +1,5 @@
 import express from "express";
-import { login, signup, verifyOtp } from "./auth.controller.js";
+import { login, signup, verifyOtp, requestForgotPassword, verifyForgotPassword } from "./auth.controller.js";
 import { ensureRedisConnected } from "../../config/redis.js";
 
 const router = express.Router();
@@ -7,5 +7,7 @@ const router = express.Router();
 router.post("/signup", ensureRedisConnected, signup);
 router.post("/verify-otp", ensureRedisConnected, verifyOtp);
 router.post("/login", login);
+router.post("/forgot-password/request", ensureRedisConnected, requestForgotPassword);
+router.post("/forgot-password/verify", ensureRedisConnected, verifyForgotPassword);
 
 export default router;

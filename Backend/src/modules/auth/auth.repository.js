@@ -25,3 +25,8 @@ export const getUserByUsername = async(username)=>{
     const doc = snap.docs[0];
     return { id: doc.id, ...doc.data() };
 }
+
+export const updateUserPassword = async (userId, hashedPassword) => {
+    const ref = db.collection(COLLECTION).doc(userId);
+    await ref.update({ password: hashedPassword });
+};

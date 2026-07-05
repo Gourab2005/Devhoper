@@ -1,6 +1,6 @@
 import client from "../../config/redis.js";
-import { sendOTPEmail } from "../../utils/mail.js";
-import { createUser, getUserByEmail, getUserByUsername } from "./auth.repository.js";
+import { sendOTPEmail, sendForgotPasswordOTPEmail } from "../../utils/mail.js";
+import { createUser, getUserByEmail, getUserByUsername, updateUserPassword } from "./auth.repository.js";
 import { generateOTP, hashPassword, comparePassword, signToken } from "./auth.utils.js";
 
 export const signup = async ({ email, password, username }) => {
@@ -71,4 +71,66 @@ export const login = async ({ email, password }) => {
   const token = signToken({ id: user.id, email });
 
   return { user, token };
+};
+
+export const requestForgotPassword = async ({ email, password }) => {
+  if (!email || !password) {
+    throw new Error("Email and password are required");
+  }
+
+  const user = await getUserByEmail(email);
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Check if there is an active OTP request in cache
+  const activeRequest = await client.get(`forgot-password:${email}`);
+  if (activeRequest) {
+    throw new Error("An OTP has already been sent. Please try again after 3 minutes.");
+  }
+
+  const otp = generateOTP();
+  const hashed = await hashPassword(password);
+
+  // Store password reset details in Redis for 3 minutes (180s)
+  await client.set(
+    `forgot-password:${email}`,
+    JSON.stringify({ email, password: hashed, otp }),
+    { EX: 180 }
+  );
+
+  // Send the custom Forgot Password OTP email
+  await sendForgotPasswordOTPEmail(email, otp);
+
+  return { message: "OTP sent" };
+};
+
+export const verifyForgotPassword = async ({ email, otp }) => {
+  if (!email || !otp) {
+    throw new Error("Email and OTP are required");
+  }
+
+  const cachedData = await client.get(`forgot-password:${email}`);
+  if (!cachedData) {
+    throw new Error("OTP expired or not initiated. Please try again.");
+  }
+
+  const { otp: storedOtp, password: hashedNewPassword } = JSON.parse(cachedData);
+
+  if (storedOtp !== otp) {
+    throw new Error("Invalid OTP");
+  }
+
+  const user = await getUserByEmail(email);
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Update password in db
+  await updateUserPassword(user.id, hashedNewPassword);
+
+  // Clear cache
+  await client.del(`forgot-password:${email}`);
+
+  return { message: "Password reset successful" };
 };
