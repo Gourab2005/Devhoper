@@ -15,3 +15,13 @@ export const login = async (data: any): Promise<AuthResponse> => {
   const response = await api.post('/auth/login', data);
   return response.data;
 };
+
+export const requestForgotPassword = async (data: any): Promise<any> => {
+  const response = await api.post('/auth/forgot-password/request', data);
+  return response.data;
+};
+
+export const verifyForgotPassword = async (data: any): Promise<any> => {
+  const response = await api.post('/auth/forgot-password/verify', data);
+  return response.data;
+};

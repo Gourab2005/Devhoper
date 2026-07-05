@@ -45,11 +45,16 @@ const motivationalSlides = [
 
 export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
   const { login: setAuth } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup' | 'otp'>(type);
+  const [mode, setMode] = useState<'signin' | 'signup' | 'otp' | 'forgot' | 'forgot-otp'>(type);
   const [slideIndex, setSlideIndex] = useState(0);
   const [animating, setAnimating] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  useEffect(() => { setMode(type); }, [type, isOpen]);
+  useEffect(() => {
+    setMode(type);
+    setError(null);
+    setSuccess(null);
+  }, [type, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,6 +81,8 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
 
   const isSignUp = mode === 'signup';
   const isOtp = mode === 'otp';
+  const isForgot = mode === 'forgot';
+  const isForgotOtp = mode === 'forgot-otp';
   const slide = motivationalSlides[slideIndex];
   const SlideIcon = slide.icon;
 
@@ -100,6 +107,7 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setSuccess(null);
     try {
       if (mode === 'signup') {
         if (/[^a-z0-9]/.test(formData.username)) {
@@ -118,6 +126,15 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
         const result = await authService.verifyOtp({ email: formData.email, otp: formData.otp });
         setAuth(result.user, result.token);
         onClose();
+      } else if (mode === 'forgot') {
+        if (formData.password !== formData.confirmPassword) throw new Error("Passwords do not match");
+        await authService.requestForgotPassword({ email: formData.email, password: formData.password });
+        setMode('forgot-otp');
+      } else if (mode === 'forgot-otp') {
+        await authService.verifyForgotPassword({ email: formData.email, otp: formData.otp });
+        setSuccess("Password reset successful! Please sign in with your new password.");
+        setMode('signin');
+        setFormData(prev => ({ ...prev, password: '', confirmPassword: '', otp: '' }));
       } else {
         const result = await authService.login({ email: formData.email, password: formData.password });
         setAuth(result.user, result.token);
@@ -225,12 +242,19 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
             {/* Header */}
             <div>
               <h3 className="text-2xl font-black text-white">
-                {isOtp ? 'Check your email' : isSignUp ? 'Create account' : 'Welcome back'}
+                {isOtp || isForgotOtp ? 'Check your email' : isSignUp ? 'Create account' : isForgot ? 'Reset Password' : 'Welcome back'}
               </h3>
               <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                {isOtp ? `OTP sent to ${formData.email}` : isSignUp ? 'Start your dev journey today' : 'Sign in to continue to Devhoper'}
+                {isOtp || isForgotOtp ? `OTP sent to ${formData.email}` : isSignUp ? 'Start your dev journey today' : isForgot ? 'Enter your details to reset your password' : 'Sign in to continue to Devhoper'}
               </p>
             </div>
+
+            {/* Success */}
+            {success && (
+              <div className="p-3 rounded-xl text-sm border" style={{ background: 'rgba(34,197,94,0.08)', borderColor: 'rgba(34,197,94,0.2)', color: '#4ade80' }}>
+                {success}
+              </div>
+            )}
 
             {/* Error */}
             {error && (
@@ -241,7 +265,7 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-3">
-              {isOtp ? (
+              {isOtp || isForgotOtp ? (
                 <div className="space-y-1.5">
                   <Label className="text-[11px] font-bold text-white/40 uppercase tracking-wider">OTP Code</Label>
                   <div className="relative">
@@ -279,14 +303,31 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] font-bold text-white/40 uppercase tracking-wider">Password</Label>
+                    <div className="flex justify-between items-center">
+                      <Label className="text-[11px] font-bold text-white/40 uppercase tracking-wider">
+                        {isForgot ? 'New Password' : 'Password'}
+                      </Label>
+                      {mode === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode('forgot');
+                            setError(null);
+                            setSuccess(null);
+                          }}
+                          className="text-[11px] font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        >
+                          Forgot Password?
+                        </button>
+                      )}
+                    </div>
                     <div className="relative">
                       <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/25 pointer-events-none" />
                       <Input name="password" type="password" placeholder="••••••••" value={formData.password} onChange={handleChange} required className={inputCls} />
                     </div>
                   </div>
 
-                  {isSignUp && (
+                  {(isSignUp || isForgot) && (
                     <div className="space-y-1.5">
                       <Label className="text-[11px] font-bold text-white/40 uppercase tracking-wider">Confirm Password</Label>
                       <div className="relative">
@@ -302,14 +343,14 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 mt-1 relative overflow-hidden group transition-all active:scale-[0.98] disabled:opacity-60"
+                className="w-full h-11 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 mt-1 relative overflow-hidden group transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                 style={{ background: 'linear-gradient(135deg, #18181b, #27272a)', boxShadow: '0 4px 20px rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.1)' }}
               >
                 <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                 {loading ? (
                   <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Processing...</>
                 ) : (
-                  <>{isOtp ? 'Verify OTP' : isSignUp ? 'Create Account' : 'Sign In'} <ArrowRight size={15} /></>
+                  <>{isOtp || isForgotOtp ? 'Verify OTP' : isSignUp ? 'Create Account' : isForgot ? 'Proceed' : 'Sign In'} <ArrowRight size={15} /></>
                 )}
               </button>
             </form>
@@ -317,11 +358,15 @@ export default function AuthModal({ type, isOpen, onClose }: AuthModalProps) {
             {/* Toggle link */}
             <p className="text-center text-sm" style={{ color: 'rgba(255,255,255,0.3)' }}>
               {isOtp ? (
-                <>Didn't receive code?{' '}<button onClick={() => setMode('signup')} className="text-zinc-300 hover:text-white font-semibold transition-colors">Try again</button></>
+                <>Didn't receive code?{' '}<button onClick={() => { setMode('signup'); setError(null); }} className="text-zinc-300 hover:text-white font-semibold transition-colors cursor-pointer">Try again</button></>
+              ) : isForgotOtp ? (
+                <>Didn't receive code?{' '}<button onClick={() => { setMode('forgot'); setError(null); }} className="text-zinc-300 hover:text-white font-semibold transition-colors cursor-pointer">Try again</button></>
+              ) : isForgot ? (
+                <>Remember your password?{' '}<button onClick={() => { setMode('signin'); setError(null); }} className="text-zinc-300 hover:text-white font-semibold transition-colors cursor-pointer">Sign in</button></>
               ) : isSignUp ? (
-                <>Already have an account?{' '}<button onClick={() => setMode('signin')} className="text-zinc-300 hover:text-white font-semibold transition-colors">Sign in</button></>
+                <>Already have an account?{' '}<button onClick={() => { setMode('signin'); setError(null); }} className="text-zinc-300 hover:text-white font-semibold transition-colors cursor-pointer">Sign in</button></>
               ) : (
-                <>Don't have an account?{' '}<button onClick={() => setMode('signup')} className="text-zinc-300 hover:text-white font-semibold transition-colors">Sign up</button></>
+                <>Don't have an account?{' '}<button onClick={() => { setMode('signup'); setError(null); }} className="text-zinc-300 hover:text-white font-semibold transition-colors cursor-pointer">Sign up</button></>
               )}
             </p>
           </div>

@@ -200,6 +200,16 @@ export default function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
                 </div>
 
                 <div className="grid gap-2">
+                  <Label htmlFor="email" className="text-gray-300">Email Address</Label>
+                  <Input
+                    id="email"
+                    value={user?.email || ''}
+                    readOnly
+                    className="bg-gray-950 border-gray-800 text-zinc-500 cursor-not-allowed italic"
+                  />
+                </div>
+
+                <div className="grid gap-2">
                   <Label htmlFor="name" className="text-gray-300">Full Name</Label>
                   <Input
                     id="name"
