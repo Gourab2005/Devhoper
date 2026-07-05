@@ -4,12 +4,29 @@ import sql from '../../config/db.js';
 
 const DAILY_PROBLEM_KEY = 'daily_problem';
 
+const getISTDateParts = (date) => {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+  const parts = formatter.formatToParts(date);
+  const getPart = (type) => parts.find(p => p.type === type).value;
+  return {
+    year: getPart('year'),
+    month: getPart('month'),
+    day: getPart('day')
+  };
+};
+
 const getSecondsUntilEndOfDay = () => {
   const now = new Date();
-  const endOfDay = new Date();
-  endOfDay.setHours(23, 59, 59, 999);
+  const { year, month, day } = getISTDateParts(now);
+  const endOfDay = new Date(`${year}-${month}-${day}T23:59:59.999+05:30`);
   return Math.max(Math.floor((endOfDay.getTime() - now.getTime()) / 1000), 1);
 };
+
 
 export const selectAndCacheDailyProblem = async () => {
   try {
@@ -107,9 +124,10 @@ export const getDailyProblem = async () => {
 export const initDailyProblemScheduler = () => {
   const scheduleNextMidnight = () => {
     const now = new Date();
-    const midnight = new Date();
-    midnight.setHours(24, 0, 0, 0); 
-    const msUntilMidnight = midnight.getTime() - now.getTime();
+    const { year, month, day } = getISTDateParts(now);
+    const todayMidnight = new Date(`${year}-${month}-${day}T00:00:00.000+05:30`);
+    const tomorrowMidnight = new Date(todayMidnight.getTime() + 24 * 60 * 60 * 1000);
+    const msUntilMidnight = Math.max(tomorrowMidnight.getTime() - now.getTime(), 0);
 
     console.log(`[Daily Problem Scheduler] Next selection scheduled in ${Math.floor(msUntilMidnight / 1000 / 60)} minutes.`);
 
