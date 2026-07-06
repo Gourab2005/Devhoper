@@ -4,9 +4,22 @@ import { fetchQuestionByQuestionNo } from "../questions/question.repository.js";
 export const addSolvedQuestion = async (userId, questionId) => {
   const now = new Date();
 
-  const year = now.getFullYear().toString();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+  // Format date using Indian timezone (Asia/Kolkata)
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const parts = formatter.formatToParts(now);
+  const partMap = parts.reduce((acc, part) => {
+    acc[part.type] = part.value;
+    return acc;
+  }, {});
+
+  const year = partMap.year;
+  const month = partMap.month;
+  const day = partMap.day;
 
   // Fetch question to get difficulty (using question_no)
   const question = await fetchQuestionByQuestionNo(questionId);
