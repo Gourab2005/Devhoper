@@ -2,6 +2,67 @@ import { transporter } from "../config/mail.js";
 import dotenv from "dotenv";
 dotenv.config();
 
+const sendMailInternal = async (to, subject, htmlContent) => {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.EMAIL_FROM || "no-reply@devhoper.com";
+
+  if (apiKey) {
+    console.log(`Sending email to ${to} using Brevo HTTP API...`);
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "accept": "application/json",
+          "content-type": "application/json",
+          "api-key": apiKey,
+        },
+        body: JSON.stringify({
+          sender: {
+            name: "Devhoper",
+            email: senderEmail,
+          },
+          to: [
+            {
+              email: to,
+            },
+          ],
+          subject: subject,
+          htmlContent: htmlContent,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Brevo HTTP API error (status ${response.status}): ${errText}`);
+      }
+
+      const result = await response.json();
+      console.log(`Email sent successfully via Brevo HTTP API. Message ID:`, result.messageId);
+      return result;
+    } catch (apiError) {
+      console.error("Failed to send email via Brevo HTTP API:", apiError);
+      throw apiError;
+    }
+  } else {
+    console.log(`Sending email to ${to} using SMTP transporter...`);
+    const mailOptions = {
+      from: `"Devhoper" <${senderEmail}>`,
+      to: to,
+      subject: subject,
+      html: htmlContent,
+    };
+    try {
+      const info = await transporter.sendMail(mailOptions);
+      console.log(`Email sent successfully via SMTP. Message ID:`, info.messageId);
+      return info;
+    } catch (smtpError) {
+      console.error("Failed to send email via SMTP transporter:", smtpError);
+      throw smtpError;
+    }
+  }
+};
+
+
 export const sendOTPEmail = async (to, otp) => {
   const senderEmail = process.env.EMAIL_FROM || "no-reply@devhoper.com";
   
@@ -131,7 +192,11 @@ export const sendOTPEmail = async (to, otp) => {
 </html>`
   };
 
-  await transporter.sendMail(mailOptions);
+  try {
+    await sendMailInternal(to, mailOptions.subject, mailOptions.html);
+  } catch (error) {
+    console.error("sendOTPEmail background error:", error);
+  }
 };
 
 export const sendForgotPasswordOTPEmail = async (to, otp) => {
@@ -263,5 +328,9 @@ export const sendForgotPasswordOTPEmail = async (to, otp) => {
 </html>`
   };
 
-  await transporter.sendMail(mailOptions);
+  try {
+    await sendMailInternal(to, mailOptions.subject, mailOptions.html);
+  } catch (error) {
+    console.error("sendForgotPasswordOTPEmail background error:", error);
+  }
 };

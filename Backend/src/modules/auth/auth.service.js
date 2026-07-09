@@ -34,8 +34,8 @@ export const signup = async ({ email, password, username }) => {
 
   await client.set(`otp:${email}`, otp, { EX: 300 });
 
-  // TODO: send email (brevo/nodemailer)
-  await sendOTPEmail(email, otp);
+  // Send email asynchronously (non-blocking) so that signup is fast and does not hang on connection issues
+  sendOTPEmail(email, otp);
 
   return { message: "OTP sent" };
 };
@@ -99,8 +99,8 @@ export const requestForgotPassword = async ({ email, password }) => {
     { EX: 180 }
   );
 
-  // Send the custom Forgot Password OTP email
-  await sendForgotPasswordOTPEmail(email, otp);
+  // Send the custom Forgot Password OTP email asynchronously (non-blocking)
+  sendForgotPasswordOTPEmail(email, otp);
 
   return { message: "OTP sent" };
 };
