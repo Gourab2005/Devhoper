@@ -16,8 +16,8 @@ export default function Navbar({
   onNavigate, 
   currentView 
 }: { 
-  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership') => void,
-  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership'
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa') => void,
+  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa'
 }) {
   const { user, logout } = useAuth();
   const [authModal, setAuthModal] = useState<'signin' | 'signup' | null>(null);
@@ -40,6 +40,7 @@ export default function Navbar({
   const navLinks = [
     { label: 'Features', href: '#features', view: 'home' as const },
     { label: 'Problems', href: '#problems', view: 'problems' as const },
+    { label: 'DSA Prep', href: '#dsa', view: 'dsa' as const },
     { label: 'Leaderboard', href: '#leaderboard', view: 'leaderboard' as const },
     { label: 'Contests', href: '#contests', view: 'contests' as const },
   ];
