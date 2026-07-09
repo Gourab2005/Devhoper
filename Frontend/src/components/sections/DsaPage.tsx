@@ -5,14 +5,17 @@ import {
   ChevronLeft, 
   ChevronRight, 
   BookOpen, 
+  Sparkles, 
   Loader2,
   ListFilter,
-  ExternalLink
+  ExternalLink,
+  Lock
 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Card } from '../ui/card';
+import { useAuth } from '../../context/AuthContext';
 
 interface DsaQuestion {
   id: number;
@@ -22,6 +25,9 @@ interface DsaQuestion {
 }
 
 const DsaPage: React.FC = () => {
+  const { user } = useAuth();
+  const isLoggedIn = !!user;
+
   const [questions, setQuestions] = useState<DsaQuestion[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,8 +39,23 @@ const DsaPage: React.FC = () => {
   const itemsPerPage = 12;
 
   useEffect(() => {
-    fetchQuestions();
-  }, []);
+    if (isLoggedIn) {
+      fetchQuestions();
+    } else {
+      // Mock questions for the blurred background visual representation
+      setQuestions([
+        { id: 1, topic: 'Arrays', question: 'Two Sum', solution: '' },
+        { id: 2, topic: 'Strings', question: 'Reverse String', solution: '' },
+        { id: 3, topic: 'Linked List', question: 'Reverse Linked List', solution: '' },
+        { id: 4, topic: 'Trees', question: 'Binary Tree Inorder Traversal', solution: '' },
+        { id: 5, topic: 'Dynamic Programming', question: 'Climbing Stairs', solution: '' },
+        { id: 6, topic: 'Arrays', question: 'Merge Sorted Array', solution: '' },
+        { id: 7, topic: 'Strings', question: 'Valid Palindrome', solution: '' }
+      ]);
+      setLoading(false);
+      setError(null);
+    }
+  }, [isLoggedIn]);
 
   const fetchQuestions = async () => {
     setLoading(true);
@@ -95,8 +116,8 @@ const DsaPage: React.FC = () => {
   }, [searchTerm, selectedTopic]);
 
   const getStats = useMemo(() => {
-    return { total: questions.length };
-  }, [questions]);
+    return { total: isLoggedIn ? questions.length : 100 }; // display a realistic count when locked
+  }, [questions, isLoggedIn]);
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl relative">
@@ -109,6 +130,7 @@ const DsaPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Badge variant="outline" className="bg-blue-500/10 border-blue-500/20 text-blue-400 py-0.5 px-2.5 text-[11px] font-bold tracking-wider uppercase">
+              <Sparkles size={12} className="mr-1 animate-pulse" />
               Service-Based Companies Special
             </Badge>
           </div>
@@ -158,7 +180,8 @@ const DsaPage: React.FC = () => {
                   placeholder="Search by question title, topic, or ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-11 bg-white/[0.01] border-white/10 text-white placeholder-zinc-500 focus:border-white/20 focus:ring-1 focus:ring-white/10 rounded-xl h-11 transition-all text-sm"
+                  disabled={!isLoggedIn}
+                  className="pl-11 bg-white/[0.01] border-white/10 text-white placeholder-zinc-500 focus:border-white/20 focus:ring-1 focus:ring-white/10 rounded-xl h-11 transition-all text-sm disabled:opacity-50"
                 />
               </div>
 
@@ -168,7 +191,8 @@ const DsaPage: React.FC = () => {
                 <select
                   value={selectedTopic}
                   onChange={(e) => setSelectedTopic(e.target.value)}
-                  className="w-full bg-transparent text-white focus:outline-none cursor-pointer text-sm font-medium pr-4"
+                  disabled={!isLoggedIn}
+                  className="w-full bg-transparent text-white focus:outline-none cursor-pointer text-sm font-medium pr-4 disabled:opacity-50"
                 >
                   {topics.map(topic => (
                     <option key={topic} value={topic} className="bg-zinc-950 text-zinc-300">
@@ -187,7 +211,8 @@ const DsaPage: React.FC = () => {
                 <button
                   key={topic}
                   onClick={() => setSelectedTopic(topic)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer ${
+                  disabled={!isLoggedIn}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                     selectedTopic === topic
                       ? 'bg-white text-black border-white'
                       : 'bg-white/[0.01] border-white/5 text-zinc-400 hover:text-white hover:bg-white/5 hover:border-white/10'
@@ -201,7 +226,27 @@ const DsaPage: React.FC = () => {
           </div>
 
           {/* Table Container */}
-          <div className="bg-white/[0.01] border border-white/5 rounded-2xl overflow-hidden backdrop-blur-xl shadow-2xl">
+          <div className="bg-white/[0.01] border border-white/5 rounded-2xl overflow-hidden backdrop-blur-xl shadow-2xl relative min-h-[300px]">
+            
+            {/* Lock Overlay */}
+            {!isLoggedIn && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/70 backdrop-blur-[10px] rounded-2xl p-8 text-center animate-fade-in border border-white/5">
+                <div className="p-4 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-4 shadow-[0_0_30px_rgba(59,130,246,0.2)]">
+                  <Lock size={32} className="animate-pulse" />
+                </div>
+                <h3 className="text-2xl font-black text-white mb-2 tracking-tight">Unlock DSA Practice Repository</h3>
+                <p className="text-zinc-400 text-sm max-w-sm mb-6 leading-relaxed">
+                  Please sign in to view the complete handpicked question bank and access optimal solution links.
+                </p>
+                <Button
+                  onClick={() => window.dispatchEvent(new CustomEvent('openAuthModal', { detail: 'signin' }))}
+                  className="bg-white text-black hover:bg-zinc-200 font-bold px-7 h-11 rounded-xl active:scale-95 transition-all shadow-lg hover:shadow-white/10 cursor-pointer text-sm"
+                >
+                  Sign In to Unlock
+                </Button>
+              </div>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -212,7 +257,7 @@ const DsaPage: React.FC = () => {
                     <th className="py-4.5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right w-44">Solution Link</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className={`divide-y divide-white/5 ${!isLoggedIn ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
                   {currentQuestions.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-16 text-center text-zinc-500 font-medium">
@@ -273,7 +318,7 @@ const DsaPage: React.FC = () => {
             </div>
 
             {/* Pagination Controls */}
-            {totalPages > 1 && (
+            {totalPages > 1 && isLoggedIn && (
               <div className="flex items-center justify-between px-6 py-4 bg-white/[0.01] border-t border-white/5">
                 <span className="text-xs text-zinc-500">
                   Showing <strong className="text-zinc-400">{(currentPage - 1) * itemsPerPage + 1}</strong> to{' '}
