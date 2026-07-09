@@ -16,8 +16,8 @@ export default function Navbar({
   onNavigate, 
   currentView 
 }: { 
-  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile') => void,
-  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile'
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership') => void,
+  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership'
 }) {
   const { user, logout } = useAuth();
   const [authModal, setAuthModal] = useState<'signin' | 'signup' | null>(null);

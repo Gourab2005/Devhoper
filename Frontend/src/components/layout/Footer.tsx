@@ -29,7 +29,7 @@ const socialLinks = [
 export default function Footer({ 
   onNavigate 
 }: { 
-  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests') => void 
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership') => void 
 }) {
   return (
     <footer className="w-full bg-transparent">
@@ -66,6 +66,7 @@ export default function Footer({
                           if (link === 'Problems') onNavigate('problems');
                           if (link === 'Privacy') onNavigate('privacy');
                           if (link === 'Contests') onNavigate('contests');
+                          if (link === 'Partnership') onNavigate('partnership');
                         }}
                         className="text-sm text-gray-400 hover:text-white transition-colors"
                       >

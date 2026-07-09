@@ -24,6 +24,7 @@ import PrivacyPage from './components/sections/PrivacyPage';
 
 import ContestsPage from './components/sections/ContestsPage';
 import PublicProfilePage from './components/sections/PublicProfilePage';
+import PartnershipPage from './components/sections/PartnershipPage';
 import { useEffect } from 'react';
 import { getDailyQuestion } from './services/questionService';
 import type { Question } from './types/question';
@@ -31,7 +32,7 @@ import DailyChallengeModal from './components/common/DailyChallengeModal';
 
 function App() {
   const { loading } = useAuth();
-  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile'>('home');
+  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership'>('home');
   const [selectedQuestionNo, setSelectedQuestionNo] = useState<number | null>(null);
   const [publicUsername, setPublicUsername] = useState<string>('');
   const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
@@ -75,6 +76,8 @@ function App() {
         }
       } else if (path === '/problems') {
         setView('problems');
+      } else if (path === '/partnership') {
+        setView('partnership');
       } else if (path === '/') {
         setView('home');
       }
@@ -95,7 +98,7 @@ function App() {
     return <FullPageLoader />;
   }
 
-  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile') => {
+  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership') => {
     setView(target);
     if (target !== 'public-profile') {
       setPublicUsername('');
@@ -105,6 +108,8 @@ function App() {
       // Update URL to match the target view
       if (target === 'problems') {
         window.history.pushState({}, '', '/problems');
+      } else if (target === 'partnership') {
+        window.history.pushState({}, '', '/partnership');
       } else if (target === 'home') {
         window.history.pushState({}, '', '/');
       } else {
@@ -170,6 +175,10 @@ function App() {
               username={publicUsername} 
               onSolve={handleSolve}
             />
+          )}
+
+          {view === 'partnership' && (
+            <PartnershipPage />
           )}
         </main>
 
