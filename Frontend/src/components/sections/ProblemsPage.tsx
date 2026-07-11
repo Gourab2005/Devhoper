@@ -19,13 +19,19 @@ const TOPICS = [
 
 interface ProblemsPageProps {
   onSolve: (questionNo: number) => void;
+  initialTopic?: string;
+  onTopicChange?: (topic: string) => void;
 }
 
-const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
+const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve, initialTopic, onTopicChange }) => {
   const { user } = useAuth();
   const isLoggedIn = !!user;
 
-  const [selectedTopic, setSelectedTopic] = useState<string>(TOPICS[0].name);
+  const [selectedTopic, setSelectedTopic] = useState<string>(
+    initialTopic && TOPICS.some(t => t.name === initialTopic.toLowerCase())
+      ? initialTopic.toLowerCase()
+      : 'sql'
+  );
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -33,6 +39,12 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 10;
   const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
+
+  useEffect(() => {
+    if (initialTopic && TOPICS.some(t => t.name === initialTopic.toLowerCase())) {
+      setSelectedTopic(initialTopic.toLowerCase());
+    }
+  }, [initialTopic]);
 
   useEffect(() => {
     fetchQuestions();
@@ -121,7 +133,13 @@ const ProblemsPage: React.FC<ProblemsPageProps> = ({ onSolve }) => {
           <div className="relative flex-1">
             <select
               value={selectedTopic}
-              onChange={(e) => setSelectedTopic(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedTopic(val);
+                if (onTopicChange) {
+                  onTopicChange(val);
+                }
+              }}
               className="w-full appearance-none bg-transparent text-white py-1 pr-8 focus:outline-none cursor-pointer capitalize text-sm font-medium"
             >
               {TOPICS.map((topic) => (

@@ -38,6 +38,7 @@ function App() {
   const [publicUsername, setPublicUsername] = useState<string>('');
   const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
   const [showDailyModal, setShowDailyModal] = useState(false);
+  const [problemsCategory, setProblemsCategory] = useState<string>('sql');
 
   useEffect(() => {
     const hasShown = sessionStorage.getItem('hasShownDailyPopup');
@@ -69,14 +70,20 @@ function App() {
           setView('public-profile');
         }
       } else if (path.startsWith('/problems/')) {
-        // Direct problem link: /problems/:questionNo
-        const no = parseInt(path.split('/')[2], 10);
+        // Direct problem link: /problems/:questionNo or category: /problems/:category
+        const param = path.split('/')[2];
+        const no = parseInt(param, 10);
         if (!isNaN(no)) {
           setSelectedQuestionNo(no);
           setView('solve');
+        } else if (param) {
+          setProblemsCategory(param.toLowerCase());
+          setView('problems');
         }
       } else if (path === '/problems') {
+        setProblemsCategory('sql');
         setView('problems');
+        window.history.replaceState({}, '', '/problems/sql');
       } else if (path === '/dsa') {
         setView('dsa');
       } else if (path === '/partnership') {
@@ -110,7 +117,7 @@ function App() {
       setSelectedQuestionNo(null);
       // Update URL to match the target view
       if (target === 'problems') {
-        window.history.pushState({}, '', '/problems');
+        window.history.pushState({}, '', `/problems/${problemsCategory}`);
       } else if (target === 'dsa') {
         window.history.pushState({}, '', '/dsa');
       } else if (target === 'partnership') {
@@ -145,7 +152,14 @@ function App() {
           )}
 
           {view === 'problems' && (
-            <ProblemsPage onSolve={handleSolve} />
+            <ProblemsPage 
+              onSolve={handleSolve} 
+              initialTopic={problemsCategory} 
+              onTopicChange={(topic) => {
+                setProblemsCategory(topic);
+                window.history.pushState({}, '', `/problems/${topic}`);
+              }}
+            />
           )}
 
           {view === 'solve' && selectedQuestionNo !== null && (
@@ -154,7 +168,7 @@ function App() {
               onBack={() => {
                 setView('problems');
                 setSelectedQuestionNo(null);
-                window.history.pushState({}, '', '/problems');
+                window.history.pushState({}, '', `/problems/${problemsCategory}`);
               }}
             />
           )}

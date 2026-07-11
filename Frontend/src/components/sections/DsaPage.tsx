@@ -9,7 +9,9 @@ import {
   Loader2,
   ListFilter,
   ExternalLink,
-  Lock
+  Lock,
+  CheckCircle2,
+  Circle
 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -37,6 +39,40 @@ const DsaPage: React.FC = () => {
   
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 12;
+
+  const [completedQuestions, setCompletedQuestions] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (isLoggedIn && user) {
+      const stored = localStorage.getItem(`dsa_completed_${user.id}`);
+      if (stored) {
+        try {
+          setCompletedQuestions(JSON.parse(stored));
+        } catch (e) {
+          console.error('Error parsing completed DSA questions', e);
+        }
+      } else {
+        setCompletedQuestions([]);
+      }
+    } else {
+      setCompletedQuestions([]);
+    }
+  }, [user, isLoggedIn]);
+
+  const toggleQuestionCompletion = (qId: number) => {
+    if (!isLoggedIn) return;
+    const isCompleted = completedQuestions.includes(qId);
+    let updated: number[];
+    if (isCompleted) {
+      updated = completedQuestions.filter(id => id !== qId);
+    } else {
+      updated = [...completedQuestions, qId];
+    }
+    setCompletedQuestions(updated);
+    if (user) {
+      localStorage.setItem(`dsa_completed_${user.id}`, JSON.stringify(updated));
+    }
+  };
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -140,14 +176,63 @@ const DsaPage: React.FC = () => {
           <p className="text-zinc-400 mt-2 max-w-2xl text-sm sm:text-base leading-relaxed">
             Practice handpicked Data Structures and Algorithms questions commonly asked in interviews at <strong className="text-zinc-200">TCS, Accenture, Wipro, Infosys, and Cognizant</strong>.
           </p>
+          {isLoggedIn && !loading && !error && (
+            <div className="mt-4 max-w-md">
+              <div className="flex justify-between text-xs text-zinc-400 mb-1 font-semibold">
+                <span>Overall Progress</span>
+                <span>
+                  {completedQuestions.length} / {getStats.total} ({getStats.total > 0 ? Math.round((completedQuestions.length / getStats.total) * 100) : 0}%)
+                </span>
+              </div>
+              <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden border border-white/5">
+                <div 
+                  className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" 
+                  style={{ width: `${getStats.total > 0 ? Math.min((completedQuestions.length / getStats.total) * 100, 100) : 0}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Stats Cards */}
+        {/* Stats Cards & Donut Chart */}
         {!loading && !error && (
-          <div className="shrink-0">
-            <Card className="bg-white/[0.02] border-white/5 px-6 py-4 flex flex-col justify-center items-center backdrop-blur-md">
-              <span className="text-3xl font-black text-white">{getStats.total}</span>
-              <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider mt-1">Total DSA Questions</span>
+          <div className="flex flex-wrap gap-4 shrink-0 items-center justify-start md:justify-end">
+            <Card className="bg-white/[0.02] border-white/5 px-5 py-3.5 flex items-center gap-4 backdrop-blur-md min-w-[170px] h-[78px]">
+              <div className="relative w-12 h-12 shrink-0">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="38" stroke="white" strokeOpacity="0.05" strokeWidth="10" fill="none" />
+                  <circle
+                    cx="50" cy="50" r="38" stroke="#10b981" strokeWidth="10" fill="none"
+                    strokeDasharray={238.8}
+                    strokeDashoffset={238.8 - (238.8 * Math.min((isLoggedIn ? completedQuestions.length : 0) / Math.max(1, getStats.total), 1))}
+                    strokeLinecap="round"
+                    className="transition-all duration-700"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-[10px] font-black text-white">
+                    {getStats.total > 0 ? Math.round(((isLoggedIn ? completedQuestions.length : 0) / getStats.total) * 100) : 0}%
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-lg font-black text-white leading-none">
+                  {getStats.total > 0 ? Math.round(((isLoggedIn ? completedQuestions.length : 0) / getStats.total) * 100) : 0}%
+                </span>
+                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1.5">Completed</span>
+              </div>
+            </Card>
+
+            <Card className="bg-white/[0.02] border-white/5 px-6 py-4 flex flex-col justify-center items-center gap-1 backdrop-blur-md min-w-[100px] h-[78px]">
+              <span className="text-2xl font-black text-emerald-400 leading-none">
+                {isLoggedIn ? completedQuestions.length : 0}
+              </span>
+              <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider leading-none">Solved</span>
+            </Card>
+
+            <Card className="bg-white/[0.02] border-white/5 px-6 py-4 flex flex-col justify-center items-center gap-1 backdrop-blur-md min-w-[100px] h-[78px]">
+              <span className="text-2xl font-black text-white leading-none">{getStats.total}</span>
+              <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider leading-none">Total</span>
             </Card>
           </div>
         )}
@@ -251,6 +336,7 @@ const DsaPage: React.FC = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/5 bg-white/[0.02]">
+                    <th className="py-4.5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider w-16 text-center">Status</th>
                     <th className="py-4.5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider w-24">ID</th>
                     <th className="py-4.5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Problem Name</th>
                     <th className="py-4.5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Topic</th>
@@ -260,24 +346,46 @@ const DsaPage: React.FC = () => {
                 <tbody className={`divide-y divide-white/5 ${!isLoggedIn ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
                   {currentQuestions.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-16 text-center text-zinc-500 font-medium">
+                      <td colSpan={5} className="py-16 text-center text-zinc-500 font-medium">
                         No questions match your current search/filters.
                       </td>
                     </tr>
                   ) : (
                     currentQuestions.map((q) => {
+                      const isCompleted = completedQuestions.includes(q.id);
                       return (
                         <tr 
                           key={q.id} 
-                          className="hover:bg-white/[0.02] transition-all duration-150 group"
+                          className={`hover:bg-white/[0.02] transition-all duration-150 group ${isCompleted ? 'bg-emerald-500/[0.01]' : ''}`}
                         >
+                          {/* Status Column */}
+                          <td className="py-4 px-6 text-center">
+                            <button
+                              onClick={() => toggleQuestionCompletion(q.id)}
+                              className="text-zinc-500 hover:text-emerald-400 transition-colors focus:outline-none cursor-pointer inline-flex items-center justify-center align-middle"
+                              title={isCompleted ? "Mark as Incomplete" : "Mark as Done"}
+                            >
+                              {isCompleted ? (
+                                <CheckCircle2 size={18} className="text-emerald-400 fill-emerald-400/10" />
+                              ) : (
+                                <Circle size={18} className="text-zinc-600 hover:text-zinc-400" />
+                              )}
+                            </button>
+                          </td>
+
                           {/* ID Column */}
-                          <td className="py-4 px-6 text-sm font-mono text-zinc-500 group-hover:text-zinc-300 transition-colors">
+                          <td className={`py-4 px-6 text-sm font-mono transition-colors ${
+                            isCompleted ? 'text-zinc-600' : 'text-zinc-500 group-hover:text-zinc-300'
+                          }`}>
                             #{q.id.toString().padStart(3, '0')}
                           </td>
                           
                           {/* Name Column */}
-                          <td className="py-4 px-6 text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
+                          <td className={`py-4 px-6 text-sm font-bold transition-colors ${
+                            isCompleted 
+                              ? 'text-zinc-400 line-through decoration-zinc-600/80 font-normal' 
+                              : 'text-white group-hover:text-blue-400'
+                          }`}>
                             <span className="flex items-center gap-2">
                               {q.question}
                             </span>

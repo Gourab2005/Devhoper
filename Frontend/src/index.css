@@ -190,4 +190,15 @@
     75% { perspective-origin: 45% 55%; transform: translate(1%, -1%) scale(1.05); }
     100% { perspective-origin: 50% 50%; transform: translate(0, 0) scale(1.05); }
   }
+
+  @keyframes gradient-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .animate-gradient-shift {
+    background-size: 200% 200%;
+    animation: gradient-shift 6s ease infinite;
+  }
 }
