@@ -30,10 +30,11 @@ import { getDailyQuestion } from './services/questionService';
 import type { Question } from './types/question';
 import DailyChallengeModal from './components/common/DailyChallengeModal';
 import DsaPage from './components/sections/DsaPage';
+import InterviewPage from './components/sections/InterviewPage';
 
 function App() {
   const { loading } = useAuth();
-  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa'>('home');
+  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview'>('home');
   const [selectedQuestionNo, setSelectedQuestionNo] = useState<number | null>(null);
   const [publicUsername, setPublicUsername] = useState<string>('');
   const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
@@ -86,6 +87,8 @@ function App() {
         window.history.replaceState({}, '', '/problems/sql');
       } else if (path === '/dsa') {
         setView('dsa');
+      } else if (path === '/interview') {
+        setView('interview');
       } else if (path === '/partnership') {
         setView('partnership');
       } else if (path === '/') {
@@ -108,7 +111,7 @@ function App() {
     return <FullPageLoader />;
   }
 
-  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa') => {
+  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview') => {
     setView(target);
     if (target !== 'public-profile') {
       setPublicUsername('');
@@ -120,6 +123,8 @@ function App() {
         window.history.pushState({}, '', `/problems/${problemsCategory}`);
       } else if (target === 'dsa') {
         window.history.pushState({}, '', '/dsa');
+      } else if (target === 'interview') {
+        window.history.pushState({}, '', '/interview');
       } else if (target === 'partnership') {
         window.history.pushState({}, '', '/partnership');
       } else if (target === 'home') {
@@ -134,7 +139,7 @@ function App() {
   return (
     <TooltipProvider>
       <Background />
-      <div className={`${view === 'solve' ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-transparent flex flex-col relative z-10`}>
+      <div className={`${view === 'solve' || view === 'interview' ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-transparent flex flex-col relative z-10`}>
         <Navbar onNavigate={handleNavigate} currentView={view} />
 
         <main className="flex-1 flex flex-col min-h-0">
@@ -203,9 +208,13 @@ function App() {
           {view === 'dsa' && (
             <DsaPage />
           )}
+
+          {view === 'interview' && (
+            <InterviewPage />
+          )}
         </main>
 
-        {view !== 'solve' && <Footer onNavigate={handleNavigate} />}
+        {view !== 'solve' && view !== 'interview' && <Footer onNavigate={handleNavigate} />}
         
         {dailyQuestion && (
           <DailyChallengeModal

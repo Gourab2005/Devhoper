@@ -16,8 +16,8 @@ export default function Navbar({
   onNavigate, 
   currentView 
 }: { 
-  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa') => void,
-  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa'
+  onNavigate: (view: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview') => void,
+  currentView: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview'
 }) {
   const { user, logout } = useAuth();
   const [authModal, setAuthModal] = useState<'signin' | 'signup' | null>(null);
@@ -41,6 +41,7 @@ export default function Navbar({
     { label: 'Features', href: '#features', view: 'home' as const },
     { label: 'Problems', href: '#problems', view: 'problems' as const },
     { label: 'DSA Prep', href: '#dsa', view: 'dsa' as const },
+    { label: 'AI Interview', href: '#interview', view: 'interview' as const },
     { label: 'Leaderboard', href: '#leaderboard', view: 'leaderboard' as const },
     { label: 'Contests', href: '#contests', view: 'contests' as const },
   ];
