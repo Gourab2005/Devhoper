@@ -34,12 +34,13 @@ import InterviewPage from './components/sections/InterviewPage';
 
 function App() {
   const { loading } = useAuth();
-  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview'>('home');
+  const [view, setView] = useState<'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'practice-interview'>('home');
   const [selectedQuestionNo, setSelectedQuestionNo] = useState<number | null>(null);
   const [publicUsername, setPublicUsername] = useState<string>('');
   const [dailyQuestion, setDailyQuestion] = useState<Question | null>(null);
   const [showDailyModal, setShowDailyModal] = useState(false);
   const [problemsCategory, setProblemsCategory] = useState<string>('sql');
+  const [isInterviewActive, setIsInterviewActive] = useState<boolean>(false);
 
   useEffect(() => {
     const hasShown = sessionStorage.getItem('hasShownDailyPopup');
@@ -87,8 +88,8 @@ function App() {
         window.history.replaceState({}, '', '/problems/sql');
       } else if (path === '/dsa') {
         setView('dsa');
-      } else if (path === '/interview') {
-        setView('interview');
+      } else if (path === '/practice-interview') {
+        setView('practice-interview');
       } else if (path === '/partnership') {
         setView('partnership');
       } else if (path === '/') {
@@ -102,6 +103,11 @@ function App() {
   }, []);
 
   const handleSolve = (questionNo: number) => {
+    if (isInterviewActive) {
+      const confirmLeave = window.confirm("WARNING: You are in an active practice interview session. Moving away now will permanently discard your progress and terminate the session. Do you want to proceed?");
+      if (!confirmLeave) return;
+      setIsInterviewActive(false);
+    }
     setSelectedQuestionNo(questionNo);
     setView('solve');
     window.history.pushState({}, '', `/problems/${questionNo}`);
@@ -111,7 +117,12 @@ function App() {
     return <FullPageLoader />;
   }
 
-  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'interview') => {
+  const handleNavigate = (target: 'home' | 'problems' | 'solve' | 'leaderboard' | 'faq' | 'privacy' | 'contests' | 'public-profile' | 'partnership' | 'dsa' | 'practice-interview') => {
+    if (isInterviewActive) {
+      const confirmLeave = window.confirm("WARNING: You are in an active practice interview session. Moving away now will permanently discard your progress and terminate the session. Do you want to proceed?");
+      if (!confirmLeave) return;
+      setIsInterviewActive(false);
+    }
     setView(target);
     if (target !== 'public-profile') {
       setPublicUsername('');
@@ -123,8 +134,8 @@ function App() {
         window.history.pushState({}, '', `/problems/${problemsCategory}`);
       } else if (target === 'dsa') {
         window.history.pushState({}, '', '/dsa');
-      } else if (target === 'interview') {
-        window.history.pushState({}, '', '/interview');
+      } else if (target === 'practice-interview') {
+        window.history.pushState({}, '', '/practice-interview');
       } else if (target === 'partnership') {
         window.history.pushState({}, '', '/partnership');
       } else if (target === 'home') {
@@ -139,7 +150,7 @@ function App() {
   return (
     <TooltipProvider>
       <Background />
-      <div className={`${view === 'solve' || view === 'interview' ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-transparent flex flex-col relative z-10`}>
+      <div className={`${view === 'solve' || view === 'practice-interview' ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-transparent flex flex-col relative z-10`}>
         <Navbar onNavigate={handleNavigate} currentView={view} />
 
         <main className="flex-1 flex flex-col min-h-0">
@@ -209,12 +220,12 @@ function App() {
             <DsaPage />
           )}
 
-          {view === 'interview' && (
-            <InterviewPage />
+          {view === 'practice-interview' && (
+            <InterviewPage onActiveStateChange={setIsInterviewActive} />
           )}
         </main>
 
-        {view !== 'solve' && view !== 'interview' && <Footer onNavigate={handleNavigate} />}
+        {view !== 'solve' && view !== 'practice-interview' && <Footer onNavigate={handleNavigate} />}
         
         {dailyQuestion && (
           <DailyChallengeModal

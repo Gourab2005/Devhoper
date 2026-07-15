@@ -13,7 +13,11 @@ import {
   Lock,
   MessageSquare,
   HelpCircle,
-  LogIn
+  LogIn,
+  Mic,
+  AlertCircle,
+  Monitor,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -25,6 +29,7 @@ import {
   setApiKey, 
   chatInHrRound, 
   chatInDsaRound, 
+  chatInTransition,
   generateDsaQuestion, 
   evaluateDsaSolution, 
   generateFinalReport, 
@@ -153,13 +158,29 @@ const renderMarkdown = (markdown: string) => {
 
 type InterviewState = 'SETUP' | 'HR_ROUND' | 'DSA_ROUND' | 'WRAP_UP' | 'POST_INTERVIEW_WAIT' | 'REPORT';
 
-const InterviewPage: React.FC = () => {
+interface InterviewPageProps {
+  onActiveStateChange?: (active: boolean) => void;
+}
+
+const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) => {
   const { user } = useAuth();
   const isLoggedIn = !!user;
 
   // Key state
   const [apiKey, setApiKeyState] = useState<string>(getApiKey() || '');
   const [showKeySetup, setShowKeySetup] = useState<boolean>(!getApiKey());
+  const [isVerifyingKey, setIsVerifyingKey] = useState<boolean>(false);
+  const [voiceVerified, setVoiceVerified] = useState<boolean>(false);
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [spokenText, setSpokenText] = useState<string>('');
+  const [voiceScore, setVoiceScore] = useState<number | null>(null);
+  const [isChatListening, setIsChatListening] = useState<boolean>(false);
+  const [tabSwitchCount, setTabSwitchCount] = useState<number>(0);
+  const [isInterviewCanceled, setIsInterviewCanceled] = useState<boolean>(false);
+  const [isSmallScreen, setIsSmallScreen] = useState<boolean>(false);
+  const [warningMessage, setWarningMessage] = useState<string>('');
+  const [showWarning, setShowWarning] = useState<boolean>(false);
+  const warningTimerRef = useRef<any>(null);
 
   // Interview state
   const [state, setState] = useState<InterviewState>('SETUP');
@@ -211,15 +232,125 @@ const InterviewPage: React.FC = () => {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const intervalTimerRef = useRef<any>(null);
   const speechTimeoutRef = useRef<any>(null);
+  const lastSwitchTimeRef = useRef<number>(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   // Scroll to bottom of chat
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory, aiIsTyping]);
 
+  // Monitor window resize to detect small screens/mobile
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(window.innerWidth < 1024);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Helper to trigger custom glowing 30-seconds warning toast
+  const triggerWarning = (msg: string) => {
+    setWarningMessage(msg);
+    setShowWarning(true);
+    if (warningTimerRef.current) {
+      clearTimeout(warningTimerRef.current);
+    }
+    warningTimerRef.current = setTimeout(() => {
+      setShowWarning(false);
+      setWarningMessage('');
+    }, 30000); // 30 seconds
+  };
+
+  // Cleanup warning timer on unmount
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
+    };
+  }, []);
+
+  // Trigger callback when active interview state changes
+  useEffect(() => {
+    const isActive = state === 'HR_ROUND' || state === 'DSA_ROUND' || state === 'WRAP_UP';
+    if (onActiveStateChange) {
+      onActiveStateChange(isActive);
+    }
+  }, [state, onActiveStateChange]);
+
+  // Browser window reload guard
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const isActive = state === 'HR_ROUND' || state === 'DSA_ROUND' || state === 'WRAP_UP';
+      if (isActive && !isInterviewCanceled) {
+        e.preventDefault();
+        e.returnValue = "You are in an active interview session. Moving away now will permanently discard your progress and terminate the session. Do you want to proceed?";
+        return e.returnValue;
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [state, isInterviewCanceled]);
+
+  // Monitor tab/screen switches to cancel interview on fourth breach
+  useEffect(() => {
+    const isActive = state === 'HR_ROUND' || state === 'DSA_ROUND' || state === 'WRAP_UP';
+    if (!isActive || isInterviewCanceled) return;
+
+    const handleVisibilityOrBlur = () => {
+      const now = Date.now();
+      if (now - lastSwitchTimeRef.current < 2000) {
+        return; // Ignore rapid duplicate events within 2-second cooldown
+      }
+
+      if (document.hidden || !document.hasFocus()) {
+        lastSwitchTimeRef.current = now;
+        setTabSwitchCount(prev => {
+          const nextCount = prev + 1;
+          if (nextCount < 2) {
+            const remaining = 2 - nextCount;
+            triggerWarning(`Do not switch screens, windows, or tabs! Tab switch policy violated ${nextCount} time(s). Switching ${remaining} more time(s) will terminate your Practice Interview session.`);
+          } else if (nextCount >= 2) {
+            setIsInterviewCanceled(true);
+            setShowWarning(false);
+            if ('speechSynthesis' in window) {
+              window.speechSynthesis.cancel();
+            }
+          }
+          return nextCount;
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrBlur);
+    window.addEventListener('blur', handleVisibilityOrBlur);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityOrBlur);
+      window.removeEventListener('blur', handleVisibilityOrBlur);
+    };
+  }, [state, isInterviewCanceled]);
+
+  // Prohibit paste operations during the active interview
+  useEffect(() => {
+    const isActive = state === 'HR_ROUND' || state === 'DSA_ROUND' || state === 'WRAP_UP';
+    if (!isActive || isInterviewCanceled) return;
+
+    const handlePaste = (e: ClipboardEvent) => {
+      e.preventDefault();
+      triggerWarning("PASTE PROHIBITED! Manual typing is required for the Practice Interview Board. Copying and pasting is not allowed.");
+    };
+
+    document.addEventListener('paste', handlePaste);
+    return () => {
+      document.removeEventListener('paste', handlePaste);
+    };
+  }, [state, isInterviewCanceled]);
+
   // Clean conversational text for speech to avoid spelling code/symbols/formatting
   const cleanTextForSpeech = (text: string) => {
     return text
+      .replace(/(\d+)\/(\d+)/g, '$1 out of $2') // Replace scores like 9/10 with "9 out of 10"
       .replace(/```[\s\S]*?```/g, 'Code block omitted.') // Strip full code blocks
       .replace(/`[^`]+`/g, '') // Strip inline code fragments
       // Strip common programming keywords to avoid reading syntax
@@ -251,6 +382,7 @@ const InterviewPage: React.FC = () => {
     // Execute with a delay to let browser engine reset cleanly
     speechTimeoutRef.current = setTimeout(() => {
       const utterance = new SpeechSynthesisUtterance(cleanedText);
+      utteranceRef.current = utterance;
       
       // Select appropriate UK English/Male voice
       const voices = window.speechSynthesis.getVoices();
@@ -275,6 +407,7 @@ const InterviewPage: React.FC = () => {
           mouthIntervalRef.current = null;
         }
         setIsTalking(false);
+        utteranceRef.current = null;
       };
 
       utterance.onend = stopMouth;
@@ -295,12 +428,158 @@ const InterviewPage: React.FC = () => {
   }, []);
 
   // Save API Key (styled as Pass Key)
-  const handleSaveApiKey = () => {
-    if (apiKey.trim()) {
-      setApiKey(apiKey.trim());
+  const handleSaveApiKey = async () => {
+    const trimmedKey = apiKey.trim();
+    if (!trimmedKey) {
+      alert('Please enter your Groq API key.');
+      return;
+    }
+
+    setIsVerifyingKey(true);
+    try {
+      // Validate key by making a test call to Groq Models endpoint
+      const testResponse = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: {
+          'Authorization': `Bearer ${trimmedKey}`
+        }
+      });
+
+      if (!testResponse.ok) {
+        throw new Error('API key is invalid.');
+      }
+
+      // Success
+      setApiKey(trimmedKey);
       setShowKeySetup(false);
       setInterviewerMessage('Interviewer activated successfully. Please upload your resume or paste it below to start.');
+    } catch (err) {
+      console.error('API key verification failed:', err);
+      alert('Failed to verify credentials. Please check that you entered a valid Groq API key and try again.');
+    } finally {
+      setIsVerifyingKey(false);
     }
+  };
+
+  // Speech Recognition setup
+  const startVoiceTest = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert('Speech recognition is not supported in this browser. Please use Chrome, Edge, or Safari.');
+      setVoiceVerified(true); // Bypass check for compatibility
+      return;
+    }
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setSpokenText('');
+      setVoiceScore(null);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setSpokenText(transcript);
+      
+      const targetPhrase = "I am ready to begin my technical evaluation on the Practice Interview Board";
+      const score = calculateSimilarity(transcript, targetPhrase);
+      setVoiceScore(Math.round(score));
+      
+      if (score >= 80) {
+        setVoiceVerified(true);
+      } else {
+        setVoiceVerified(false);
+      }
+    };
+
+    recognition.onerror = (err: any) => {
+      console.error('Speech recognition error:', err);
+      setIsListening(false);
+      alert('Error accessing microphone. Please check permissions and try again.');
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setSpokenText(transcript);
+      
+      const targetPhrase = "I am ready to begin my technical evaluation on the Practice Interview Board";
+      const score = calculateSimilarity(transcript, targetPhrase);
+      setVoiceScore(Math.round(score));
+      
+      if (score >= 80) {
+        setVoiceVerified(true);
+      } else {
+        setVoiceVerified(false);
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.start();
+  };
+
+  const calculateSimilarity = (str1: string, str2: string): number => {
+    const s1 = str1.toLowerCase().replace(/[^\w\s]/g, "").trim().split(/\s+/);
+    const s2 = str2.toLowerCase().replace(/[^\w\s]/g, "").trim().split(/\s+/);
+    
+    const set1 = new Set(s1);
+    const set2 = new Set(s2);
+    
+    let intersection = 0;
+    set1.forEach(val => {
+      if (set2.has(val)) intersection++;
+    });
+    
+    const totalWords = Math.max(s1.length, s2.length);
+    return totalWords > 0 ? (intersection / totalWords) * 100 : 0;
+  };
+
+  const startChatVoiceInput = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert('Speech recognition is not supported in this browser. Please use Chrome, Edge, or Safari.');
+      return;
+    }
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsChatListening(true);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setCurrentInput(prev => {
+        const space = prev ? ' ' : '';
+        return prev + space + transcript;
+      });
+    };
+
+    recognition.onerror = (err: any) => {
+      console.error('Chat voice input error:', err);
+      setIsChatListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsChatListening(false);
+    };
+
+    recognition.start();
+  };
+
+  // Helper to redact emails and phone numbers from resume OCR text
+  const scrubSensitiveData = (text: string): string => {
+    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+    const phoneRegex = /(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\b\d{10}\b/g;
+    return text.replace(emailRegex, '**').replace(phoneRegex, '**');
   };
 
   // PDF Text parser using client-side dynamic load of PDF.js
@@ -314,7 +593,8 @@ const InterviewPage: React.FC = () => {
 
     if (file.type === 'text/plain') {
       fileReader.onload = (event) => {
-        setResumeText(event.target?.result as string || '');
+        const rawText = event.target?.result as string || '';
+        setResumeText(scrubSensitiveData(rawText));
         setLoadingFile(false);
       };
       fileReader.readAsText(file);
@@ -342,7 +622,7 @@ const InterviewPage: React.FC = () => {
             const pageText = textContent.items.map((item: any) => item.str).join(' ');
             text += pageText + '\n';
           }
-          setResumeText(text);
+          setResumeText(scrubSensitiveData(text));
         } catch (err) {
           console.error('PDF JS parsing failed, falling back to text read.', err);
           alert('Could not auto-parse PDF text. Please copy-paste your resume details in the text box below.');
@@ -439,8 +719,8 @@ const InterviewPage: React.FC = () => {
           const lowerMsg = userMsg.toLowerCase();
           if (lowerMsg.includes('yes') || lowerMsg.includes('ready') || lowerMsg.includes('sure') || lowerMsg.includes('start')) {
             const diffLabel = currentQuestionIndex === 1 ? 'easy' : 'medium';
-            setInterviewerMessage(`Excellent. Loading your ${diffLabel} challenge...`);
-            speakText(`Excellent. Loading your ${diffLabel} challenge...`);
+            setInterviewerMessage(`Excellent. Loading your coding challenge...`);
+            speakText(`Excellent. Loading your coding challenge...`);
             
             // Generate the DSA question via AI
             try {
@@ -457,7 +737,7 @@ const InterviewPage: React.FC = () => {
               setIsSubmitButtonVisible(true);
               setReadyForNextQuestion(false);
 
-              const aiIntroQuestion = `I have loaded your ${diffLabel} coding problem: "${question.title}" on the right side of the screen. You have ${question.recommendedTime} minutes. Please review the description, confirm if it makes sense, and begin coding. Let me know if you need any clarification.`;
+              const aiIntroQuestion = `I have loaded your coding problem: "${question.title}" on the right side of the screen. You have ${question.recommendedTime} minutes. Please review the description, confirm if it makes sense, and begin coding. Let me know if you need any clarification.`;
               
               setInterviewerMessage(aiIntroQuestion);
               setChatHistory([...updatedHistory, { role: 'assistant', content: aiIntroQuestion }]);
@@ -470,10 +750,18 @@ const InterviewPage: React.FC = () => {
               setInterviewerMessage('Apologies, there was a small issue preparing the coding challenge. Please try saying ready again.');
             }
           } else {
-            const aiReply = "No rush. Tell me when you are ready to start coding.";
-            setInterviewerMessage(aiReply);
-            setChatHistory([...updatedHistory, { role: 'assistant', content: aiReply }]);
-            speakText(aiReply);
+            try {
+              const aiReply = await chatInTransition(updatedHistory, userMsg);
+              setInterviewerMessage(aiReply);
+              setChatHistory([...updatedHistory, { role: 'assistant', content: aiReply }]);
+              speakText(aiReply);
+            } catch (err) {
+              console.error('Transition chat error:', err);
+              const aiReply = "No rush. Tell me when you are ready to start coding.";
+              setInterviewerMessage(aiReply);
+              setChatHistory([...updatedHistory, { role: 'assistant', content: aiReply }]);
+              speakText(aiReply);
+            }
           }
         } else {
           // Candidate is actively coding, AI can reply to doubts with hints ONLY (no code)
@@ -552,7 +840,7 @@ const InterviewPage: React.FC = () => {
     setIsSubmitButtonVisible(false);
 
     if (currentQuestionIndex === 1) {
-      const nextStepMsg = "Time is up for this first question. I have lock-reviewed your editor. Let's move on to the second question. It is a medium difficulty coding challenge. Let me know when you are ready to begin.";
+      const nextStepMsg = "Time is up for this first question. I have lock-reviewed your editor. Let's move on to the second question. Let me know when you are ready to begin.";
       setInterviewerMessage(nextStepMsg);
       setChatHistory(prev => [...prev, { role: 'assistant', content: nextStepMsg }]);
       speakText(nextStepMsg);
@@ -592,7 +880,7 @@ const InterviewPage: React.FC = () => {
 
       if (currentQuestionIndex === 1) {
         setDsaEvaluation1(evaluation);
-        const aiReply = `I have finished reviewing your solution. Score: ${evaluation.score}/10.\n\nFeedback: ${evaluation.feedback}\n\nLet's move on to the next question. It will be a medium difficulty coding challenge. Are you ready to begin?`;
+        const aiReply = `I have finished reviewing your solution. Score: ${evaluation.score}/10.\n\nFeedback: ${evaluation.feedback}\n\nLet's move on to the next question. Are you ready to begin?`;
         setInterviewerMessage(aiReply);
         setChatHistory(prev => [...prev, { role: 'assistant', content: aiReply }]);
         speakText(aiReply);
@@ -682,7 +970,7 @@ const InterviewPage: React.FC = () => {
     const htmlContent = `
       <html>
         <head>
-          <title>Devhoper Interview Report</title>
+          <title>Practice Interview Report</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;600&display=swap');
             body {
@@ -810,11 +1098,11 @@ const InterviewPage: React.FC = () => {
               <div class="meta-value" style="text-transform: capitalize;">${language}</div>
             </div>
             <div class="meta-item">
-              <div class="meta-label">Question 1 (Easy)</div>
+              <div class="meta-label">Question 1</div>
               <div class="meta-value">${dsaQuestion1?.title || 'Attempted'} - Score: ${dsaEvaluation1?.score || 0}/10</div>
             </div>
             <div class="meta-item">
-              <div class="meta-label">Question 2 (Medium)</div>
+              <div class="meta-label">Question 2</div>
               <div class="meta-value">${dsaQuestion2?.title || 'Attempted'} - Score: ${dsaEvaluation2?.score || 0}/10</div>
             </div>
           </div>
@@ -882,9 +1170,78 @@ const InterviewPage: React.FC = () => {
   return (
     <div className="flex-grow flex flex-col h-full bg-black relative text-zinc-300">
       
+      {/* Glowing 30s Toast Warning */}
+      {showWarning && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[90%] bg-red-950/90 border-2 border-red-500 rounded-2xl p-4 shadow-[0_0_30px_rgba(239,68,68,0.6)] backdrop-blur-md flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="w-8 h-8 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center shrink-0 border border-red-500/30 animate-pulse">
+            <AlertCircle size={18} />
+          </div>
+          <div className="flex-1 space-y-1">
+            <div className="text-xs font-black text-red-400 uppercase tracking-wider animate-pulse">Security Warning</div>
+            <p className="text-[11px] text-zinc-200 font-semibold leading-relaxed">
+              {warningMessage}
+            </p>
+          </div>
+          <button 
+            onClick={() => setShowWarning(false)}
+            className="text-[10px] text-zinc-500 hover:text-white font-bold cursor-pointer transition-colors p-1"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Canceled Lockout Overlay */}
+      {isInterviewCanceled && (
+        <div className="fixed inset-0 z-50 bg-black flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-zinc-950 border border-red-500/20 rounded-3xl p-8 text-center space-y-6 shadow-2xl animate-in fade-in duration-300">
+            <div className="w-16 h-16 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto border border-red-500/20">
+              <AlertCircle size={32} />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-xl font-extrabold text-white tracking-tight">Interview Terminated</h2>
+              <p className="text-xs text-red-400 font-bold uppercase tracking-widest">Policy Violation Detected</p>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Your session has been canceled because tab or screen switching was detected ({tabSwitchCount} times). The Practice Interview Board requires strict focus and prohibits navigating away from the active screen.
+            </p>
+            <div className="pt-2">
+              <Button
+                onClick={() => {
+                  setIsInterviewCanceled(false);
+                  setTabSwitchCount(0);
+                  setState('SETUP');
+                }}
+                className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold h-11 rounded-xl transition-all cursor-pointer text-xs"
+              >
+                Return to Boarding Setup
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Small Screen / Mobile Lockout Overlay */}
+      {isSmallScreen && (
+        <div className="fixed inset-0 z-50 bg-black flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
+            <div className="w-16 h-16 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center mx-auto border border-blue-500/20">
+              <Monitor size={32} />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-xl font-extrabold text-white tracking-tight">Desktop Screen Required</h2>
+              <p className="text-xs text-blue-400 font-bold uppercase tracking-widest">Practice Interview Board</p>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              To proceed with your technical evaluation and coding assessment, please open this page on a desktop, laptop, or larger screen. Technical tests are not supported on mobile devices or small viewports.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 1. Setup Phase */}
       {state === 'SETUP' && (
-        <div className="flex-1 flex items-center justify-center p-6 md:p-12 overflow-y-auto w-full relative">
+        <div className="flex-1 flex items-center justify-center p-6 md:p-12 overflow-hidden w-full relative h-full min-h-0">
           
           {/* Auth Lock Overlay */}
           {!isLoggedIn && (
@@ -910,19 +1267,24 @@ const InterviewPage: React.FC = () => {
             </div>
           )}
 
-          <div className={`grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 max-w-6xl w-full items-stretch transition-all duration-300 ${!isLoggedIn ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
+          <div className={`grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 max-w-6xl w-full items-stretch h-full max-h-full min-h-0 transition-all duration-300 ${!isLoggedIn ? 'blur-[3px] select-none pointer-events-none' : ''}`}>
             
             {/* Left Column: Instructions, Credentials & Setup */}
-            <div className="md:col-span-5 flex flex-col justify-between space-y-6">
+            <div className="md:col-span-5 flex flex-col space-y-4 h-full overflow-hidden">
               
-              <div className="space-y-3">
+              {/* Fixed Welcome Header */}
+              <div className="space-y-3 shrink-0 pb-1">
                 <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                   Candidate Boarding
                 </div>
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white to-zinc-400 tracking-tight leading-none">
-                  Devhoper Technical Interview
+                <h1 className="text-2xl md:text-3xl lg:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white to-zinc-400 tracking-tight leading-none whitespace-nowrap">
+                  Practice Interview
                 </h1>
+              </div>
+
+              {/* Scrollable Setup Options */}
+              <div className="flex-1 overflow-y-auto pr-1.5 space-y-4 custom-scrollbar min-h-0">
                 
                 {/* How does this interview work button */}
                 <div className="pt-2">
@@ -973,10 +1335,18 @@ const InterviewPage: React.FC = () => {
                           <span className="text-zinc-400 leading-relaxed">Once finished, you will receive a comprehensive report summarizing your performance.</span>
                         </div>
                       </div>
+                      
+                      <div className="flex gap-3 border-t border-zinc-800/40 pt-3">
+                        <div className="w-5 h-5 rounded-full bg-red-500/10 text-red-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">!</div>
+                        <div className="text-xs">
+                          <span className="font-bold text-red-400 block">Security Policy</span>
+                          <span className="text-zinc-400 leading-relaxed">Copy-pasting is prohibited. Tab/screen switching is monitored; switching screens/tabs more than once (2nd switch) terminates and cancels your session.</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
-              </div>
+
 
               {/* Activation Gate & Action Buttons */}
               <div className="space-y-5">
@@ -996,13 +1366,22 @@ const InterviewPage: React.FC = () => {
                         placeholder="Enter credentials key..."
                         value={apiKey}
                         onChange={(e) => setApiKeyState(e.target.value)}
+                        disabled={isVerifyingKey}
                         className="bg-black border-zinc-800 text-white rounded-xl h-10 text-xs flex-1"
                       />
                       <Button 
                         onClick={handleSaveApiKey} 
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl h-10 px-4 text-xs active:scale-95 transition-all cursor-pointer"
+                        disabled={isVerifyingKey || !apiKey.trim()}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl h-10 px-4 text-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5 min-w-[70px]"
                       >
-                        Verify
+                        {isVerifyingKey ? (
+                          <>
+                            <RefreshCw className="animate-spin w-3.5 h-3.5" />
+                            Verifying...
+                          </>
+                        ) : (
+                          'Verify'
+                        )}
                       </Button>
                     </div>
                     <p className="text-[9px] text-zinc-500">
@@ -1029,41 +1408,81 @@ const InterviewPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Language Select & Action Trigger */}
+                {/* Language Select, Voice Check & Action Trigger */}
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4 bg-zinc-900/20 border border-zinc-800/40 p-3 rounded-2xl">
-                    <div className="text-xs">
-                      <div className="font-semibold text-zinc-300">Language for DSA</div>
+                  {/* Voice Verification Check Panel */}
+                  <div className="bg-zinc-900/40 border border-zinc-800 p-5 rounded-2xl space-y-3">
+                    <div className="flex items-center gap-2 text-white font-bold text-xs">
+                      <Mic className="text-blue-500 w-4 h-4" />
+                      Microphone System Check
                     </div>
-                    <select
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      className="bg-black border border-zinc-800 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-zinc-700 cursor-pointer w-32 text-center"
-                    >
-                      <option value="javascript">JavaScript</option>
-                      <option value="python">Python</option>
-                      <option value="cpp">C++</option>
-                      <option value="java">Java</option>
-                      <option value="sql">SQL</option>
-                    </select>
+                    <p className="text-[11px] text-zinc-400 leading-normal">
+                      Spell the following phrase aloud to verify your audio input:
+                    </p>
+                    
+                    {/* Target Phrase Box */}
+                    <div className="bg-black/40 border border-zinc-800/80 p-3 rounded-xl text-center text-xs font-semibold text-zinc-300 italic">
+                      "I am ready to begin my technical evaluation on the Practice Interview Board."
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Button
+                        onClick={startVoiceTest}
+                        disabled={isListening}
+                        className={`flex-1 font-bold rounded-xl h-10 px-4 text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                          voiceVerified 
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-0' 
+                            : isListening
+                              ? 'bg-red-600 text-white animate-pulse border-0'
+                              : 'bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700'
+                        }`}
+                      >
+                        {isListening ? (
+                          <>
+                            <RefreshCw className="animate-spin w-3.5 h-3.5" />
+                            Listening...
+                          </>
+                        ) : voiceVerified ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                            Verified
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="w-3.5 h-3.5 text-white" />
+                            Test Microphone
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    {/* Status & Feedback */}
+                    {spokenText && (
+                      <div className="space-y-1.5 pt-1">
+                        <div className="text-[10px] text-zinc-400 leading-normal">
+                          <span className="font-bold text-zinc-500">Transcribed:</span> "{spokenText}"
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[10px]">
+                          {voiceVerified ? (
+                            <span className="text-emerald-400 font-bold flex items-center gap-1">
+                              <CheckCircle2 size={10} /> Matching Score: {voiceScore}% (Passed)
+                            </span>
+                          ) : (
+                            <span className="text-red-400 font-bold flex items-center gap-1">
+                              <AlertCircle size={10} /> Matching Score: {voiceScore}% (Requires 80% to pass)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-
-                  <Button
-                    onClick={handleStartInterview}
-                    disabled={showKeySetup || !resumeText.trim() || loadingFile}
-                    className="w-full bg-white hover:bg-zinc-200 text-black font-bold h-12 rounded-xl transition-all shadow-md active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer text-sm"
-                  >
-                    <Play size={14} fill="black" />
-                    Enter Technical Interview Room
-                  </Button>
                 </div>
-
               </div>
-
             </div>
+          </div>
 
             {/* Right Column: Scrollable Candidate Form */}
-            <div className="md:col-span-7 bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 md:p-8 flex flex-col space-y-6 shadow-2xl backdrop-blur-xl max-h-[600px] overflow-y-auto custom-scrollbar">
+            <div className="md:col-span-7 bg-zinc-900/60 border border-zinc-800 rounded-3xl p-5 md:p-6 flex flex-col space-y-4 shadow-2xl backdrop-blur-xl h-full overflow-y-auto pr-1.5 custom-scrollbar min-h-0">
               <div className="space-y-1">
                 <h3 className="text-md font-bold text-white">Candidate Profile & Resume</h3>
                 <p className="text-xs text-zinc-400">
@@ -1115,7 +1534,7 @@ const InterviewPage: React.FC = () => {
               </div>
 
               {/* Resume Text Area Form (Editable & fallback) */}
-              <div className="space-y-2 flex-grow flex flex-col">
+              <div className="space-y-2 flex flex-col h-28 shrink-0">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
                     Profile Summary & Raw Resume Details
@@ -1130,8 +1549,42 @@ const InterviewPage: React.FC = () => {
                   value={resumeText}
                   onChange={(e) => setResumeText(e.target.value)}
                   placeholder="Paste details of your projects, experience, technical stack, or cover letter here..."
-                  className="w-full flex-grow bg-black/40 border border-zinc-800 rounded-xl p-4 text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-700 min-h-[180px] custom-scrollbar resize-none"
+                  className="w-full h-full bg-black/40 border border-zinc-800 rounded-xl p-4 text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-700 min-h-0 custom-scrollbar resize-none"
                 />
+              </div>
+
+              {/* Language Select & Action Trigger */}
+              <div className="space-y-4 pt-2 border-t border-zinc-800/40">
+                <div className="flex items-center justify-between gap-4 bg-zinc-900/20 border border-zinc-800/40 p-3 rounded-2xl">
+                  <div className="text-xs">
+                    <div className="font-semibold text-zinc-300">Language for DSA</div>
+                  </div>
+                  <div className="relative w-32 shrink-0">
+                    <select
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      className="w-full bg-black border border-zinc-800 text-white rounded-xl pl-4 pr-8 py-2 text-xs font-semibold focus:outline-none focus:border-zinc-700 cursor-pointer appearance-none text-left"
+                    >
+                      <option value="javascript">JavaScript</option>
+                      <option value="python">Python</option>
+                      <option value="cpp">C++</option>
+                      <option value="java">Java</option>
+                      <option value="sql">SQL</option>
+                    </select>
+                    <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-zinc-500">
+                      <ChevronDown size={14} />
+                    </div>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleStartInterview}
+                  disabled={showKeySetup || !resumeText.trim() || loadingFile || !voiceVerified}
+                  className="w-full bg-white hover:bg-zinc-200 text-black font-bold h-12 rounded-xl transition-all shadow-md active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer text-sm"
+                >
+                  <Play size={14} fill="black" />
+                  Enter Technical Interview Room
+                </Button>
               </div>
 
             </div>
@@ -1246,10 +1699,24 @@ const InterviewPage: React.FC = () => {
                   className="flex-1 bg-black border border-zinc-800/80 rounded-xl px-4 py-3 text-xs md:text-sm focus:outline-none focus:border-zinc-700 text-white"
                 />
                 
+                <button
+                  type="button"
+                  onClick={startChatVoiceInput}
+                  disabled={aiIsTyping}
+                  className={`h-11 w-11 rounded-xl flex items-center justify-center p-0 cursor-pointer border active:scale-95 transition-all shrink-0 ${
+                    isChatListening 
+                      ? 'bg-red-600 text-white animate-pulse border-red-500' 
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800'
+                  }`}
+                  title="Voice Input"
+                >
+                  <Mic size={15} />
+                </button>
+
                 <Button
                   onClick={handleSendMessage}
                   disabled={!currentInput.trim() || aiIsTyping}
-                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11 w-11 flex items-center justify-center p-0 cursor-pointer active:scale-95"
+                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11 w-11 flex items-center justify-center p-0 cursor-pointer active:scale-95 shrink-0"
                 >
                   <Send size={15} />
                 </Button>
@@ -1453,9 +1920,6 @@ const InterviewPage: React.FC = () => {
           
           {/* Header */}
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-emerald-500 bg-emerald-500/10 px-4 py-1.5 rounded-full border border-emerald-500/20">
-              Evaluation Completed
-            </span>
             <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">
               Interview Performance Report
             </h1>
@@ -1474,7 +1938,7 @@ const InterviewPage: React.FC = () => {
               
               {/* Actions */}
               <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-900/40 p-4 border border-zinc-800 rounded-2xl">
-                <span className="text-xs text-zinc-400 font-medium">Export a branded PDF containing your evaluation.</span>
+                <span className="text-xs text-zinc-400 font-medium">Export a PDF containing your evaluation.</span>
                 
                 <div className="flex gap-3 w-full sm:w-auto">
                   <Button
