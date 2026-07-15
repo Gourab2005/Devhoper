@@ -384,11 +384,15 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
       const utterance = new SpeechSynthesisUtterance(cleanedText);
       utteranceRef.current = utterance;
       
-      // Select appropriate UK English/Male voice
+      // Select appropriate UK English/Male voice depending on browser (Chrome/Edge/Safari fallback)
       const voices = window.speechSynthesis.getVoices();
-      const voice = voices.find(v => v.name === 'Google UK English Male') ||
-                    voices.find(v => v.lang === 'en-GB' && v.name.includes('Male')) ||
-                    voices.find(v => v.lang === 'en-GB') ||
+      const voice = voices.find(v => v.name.includes('Google UK English Male')) ||
+                    voices.find(v => v.name.includes('George Online') && v.lang.startsWith('en')) ||
+                    voices.find(v => v.name.includes('Ryan Online') && v.lang.startsWith('en')) ||
+                    voices.find(v => v.lang.startsWith('en-GB') && v.name.toLowerCase().includes('male')) ||
+                    voices.find(v => v.lang.startsWith('en-US') && v.name.toLowerCase().includes('male')) ||
+                    voices.find(v => v.lang.startsWith('en-GB')) ||
+                    voices.find(v => v.lang.startsWith('en')) ||
                     voices[0];
       if (voice) utterance.voice = voice;
       
@@ -774,16 +778,27 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
       // 3. Wrap up conversation handling (Doubt clearing stage)
       else if (state === 'WRAP_UP') {
         const lowerMsg = userMsg.toLowerCase();
+        const isAskingQuestion = userMsg.includes('?') || 
+                                 /\b(who|what|why|how|where|when|explain|question|query|tell me|ask)\b/i.test(userMsg);
         
-        // Detect if user has no more doubts / questions
-        if (
+        // Detect if user has no more doubts / questions or wants to proceed
+        const wantsToProceed = 
+          !isAskingQuestion || 
           lowerMsg.includes('no') || 
           lowerMsg.includes('nothing') || 
           lowerMsg.includes('none') || 
           lowerMsg.includes('nope') || 
-          lowerMsg.includes('bye') || 
-          lowerMsg.includes('thank')
-        ) {
+          lowerMsg.includes('proceed') || 
+          lowerMsg.includes('report') || 
+          lowerMsg.includes('all good') || 
+          lowerMsg.includes('good to go') || 
+          lowerMsg.includes('go ahead') || 
+          lowerMsg.includes('clear') || 
+          lowerMsg.includes('done') || 
+          lowerMsg.includes('thanks') || 
+          lowerMsg.includes('thank you');
+
+        if (wantsToProceed) {
           const aiReply = "Alright. Thank you for your time. I will now compile your overall performance review and interview report. Please wait a moment.";
           setInterviewerMessage(aiReply);
           setChatHistory([...updatedHistory, { role: 'assistant', content: aiReply }]);
@@ -1901,15 +1916,6 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
             <p className="text-zinc-400 text-sm leading-relaxed">
               Please wait while the board reviews your conversation transcripts, code quality, logical structure, and overall presentation.
             </p>
-          </div>
-
-          <div className="mt-8">
-            <button 
-              onClick={handleGenerateReport}
-              className="text-xs font-bold text-zinc-500 hover:text-white underline cursor-pointer"
-            >
-              Skip Wait & Compile Immediately
-            </button>
           </div>
         </div>
       )}
