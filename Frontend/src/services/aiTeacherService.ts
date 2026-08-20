@@ -71,7 +71,7 @@ Important:
     const response = await axios.post(
       GROQ_API_URL,
       {
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-120b',
         messages: fullMessages,
         temperature: 0.7,
         max_tokens: 500,

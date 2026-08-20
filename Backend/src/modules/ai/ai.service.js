@@ -3,6 +3,15 @@ import { getJudgePrompt } from './ai.prompt.js';
 import { addSolvedQuestion } from '../streak/streak.service.js';
 
 const getGroqKeys = () => [process.env.GROQ_API_01, process.env.GROQ_API_02].filter(Boolean);
+const getGroqModels = () => {
+  const models = [
+    process.env.GROQ_MODEL,
+    'openai/gpt-oss-120b'
+  ].filter(Boolean);
+
+  // Deduplicate while preserving priority order
+  return [...new Set(models)];
+};
 let keyIndex = 0;
 
 const getNextApiKey = () => {
@@ -27,31 +36,48 @@ export const judgeSolution = async (questionNo, userSolution, userId) => {
 
   // 3. Call Groq API cyclicly
   const apiKey = getNextApiKey();
+  const models = getGroqModels();
+  let data;
+  let lastErrorMessage = 'Unknown Groq API error';
 
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
-      messages: [
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      response_format: { type: 'json_object' }
-    })
-  });
+  for (const model of models) {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        response_format: { type: 'json_object' }
+      })
+    });
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(`Groq API Error: ${errorData.error?.message || response.statusText}`);
+    if (response.ok) {
+      data = await response.json();
+      break;
+    }
+
+    const errorData = await response.json().catch(() => ({}));
+    const message = errorData.error?.message || response.statusText;
+    lastErrorMessage = message;
+
+    const unavailableModel = /does not exist|do not have access/i.test(message);
+    if (!unavailableModel) {
+      throw new Error(`Groq API Error: ${message}`);
+    }
   }
 
-  const data = await response.json();
+  if (!data) {
+    throw new Error(`Groq API Error: ${lastErrorMessage}`);
+  }
+
   const content = data.choices[0].message.content;
   
   try {
