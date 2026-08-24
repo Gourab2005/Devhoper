@@ -134,3 +134,24 @@ export const verifyForgotPassword = async ({ email, otp }) => {
 
   return { message: "Password reset successful" };
 };
+
+export const adminLogin = async ({ username, password }) => {
+  if (!username || !password) {
+    throw new Error("Username and password are required");
+  }
+
+  const envAdminUsername = process.env.ADMIN_USERNAME;
+  const envAdminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!envAdminUsername || !envAdminPassword) {
+    throw new Error("Admin credentials are not configured on server");
+  }
+
+  if (username !== envAdminUsername || password !== envAdminPassword) {
+    throw new Error("Invalid admin credentials");
+  }
+
+  const token = signToken({ role: "admin", username: envAdminUsername });
+
+  return { message: "Admin login successful", token, admin: { username: envAdminUsername } };
+};

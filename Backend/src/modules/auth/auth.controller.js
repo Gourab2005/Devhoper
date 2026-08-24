@@ -44,3 +44,12 @@ export const verifyForgotPassword = async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 };
+
+export const adminLogin = async (req, res) => {
+  try {
+    const result = await authService.adminLogin(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(401).json({ message: err.message });
+  }
+};
