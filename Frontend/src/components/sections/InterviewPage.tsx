@@ -347,6 +347,27 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
     };
   }, [state, isInterviewCanceled]);
 
+  // Monitor fullscreen exit during active interview
+  useEffect(() => {
+    const isActive = state === 'HR_ROUND' || state === 'DSA_ROUND' || state === 'WRAP_UP';
+    if (!isActive || isInterviewCanceled) return;
+
+    const handleFullscreenChange = () => {
+      const isFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement || (document as any).msFullscreenElement);
+      if (!isFullscreen) {
+        triggerWarning("FULLSCREEN EXITED! Please remain in full screen mode throughout your Practice Interview session.");
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, [state, isInterviewCanceled]);
+
   // Clean conversational text for speech to avoid spelling code/symbols/formatting
   const cleanTextForSpeech = (text: string) => {
     return text
@@ -641,12 +662,31 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
     }
   };
 
+  // Helper to enter browser full screen
+  const enterFullscreen = async () => {
+    try {
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        await elem.requestFullscreen();
+      } else if ((elem as any).webkitRequestFullscreen) {
+        await (elem as any).webkitRequestFullscreen();
+      } else if ((elem as any).msRequestFullscreen) {
+        await (elem as any).msRequestFullscreen();
+      }
+    } catch (err) {
+      console.warn('Could not enter fullscreen mode:', err);
+    }
+  };
+
   // Start the interview
   const handleStartInterview = async () => {
     if (!resumeText.trim()) {
       alert('Please provide your resume content before starting.');
       return;
     }
+
+    // Automatically enter full screen when candidate starts the interview
+    await enterFullscreen();
 
     setState('HR_ROUND');
     setAiQuestionCount(1);
