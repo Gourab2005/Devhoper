@@ -10,6 +10,13 @@ export interface User {
   website?: string;
   role: string;
   hoperCoin?: number;
+  contestHistory?: Array<{
+    contestId: string;
+    series: string;
+    rank: number;
+    totalScore: number;
+    date: string;
+  }>;
 }
 
 export interface AuthResponse {

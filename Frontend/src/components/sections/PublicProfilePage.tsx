@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Trophy, Code2, Target, CheckCircle2, Award, ExternalLink } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trophy, Code2, Target, CheckCircle2, Award, ExternalLink, Zap, TrendingUp, ChevronRight, X, Medal, Calendar } from 'lucide-react';
 import { SOLVE_BADGES } from '../../constants/badges';
+
+interface ContestHistoryItem {
+  contestId: string;
+  series: string;
+  rank: number;
+  totalScore: number;
+  date: string;
+}
 
 interface PublicProfileData {
   username: string;
@@ -17,6 +25,7 @@ interface PublicProfileData {
   linkedin?: string;
   website?: string;
   hoperCoin?: number;
+  contestHistory?: ContestHistoryItem[];
 }
 
 interface PublicProfilePageProps {
@@ -73,6 +82,7 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
   const [profile, setProfile] = useState<PublicProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showContestModal, setShowContestModal] = useState(false);
 
   useEffect(() => {
     if (!username) return;
@@ -378,6 +388,67 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
           </motion.div>
         </div>
 
+        {/* ── Contest History & Performance ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.14 }}
+          className="rounded-2xl border border-white/10 bg-black p-8"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-500" />
+              Contests Participated
+              <span className="text-xs text-white/30 font-normal ml-1">
+                ({(profile.contestHistory || []).length} total)
+              </span>
+            </h2>
+            {profile.contestHistory && profile.contestHistory.length > 0 && (
+              <button
+                onClick={() => setShowContestModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 hover:bg-blue-500/20 hover:text-blue-300 transition-all active:scale-95 cursor-pointer"
+              >
+                <TrendingUp size={13} />
+                Details & Ranking Graph
+                <ChevronRight size={13} />
+              </button>
+            )}
+          </div>
+
+          {profile.contestHistory && profile.contestHistory.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {profile.contestHistory.map((item, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setShowContestModal(true)}
+                  className="group flex flex-col justify-between p-4 rounded-xl bg-white/[0.03] border border-white/10 hover:border-blue-500/30 hover:bg-blue-500/5 transition-all cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className="text-sm font-bold text-white group-hover:text-blue-300 transition-colors">
+                      {item.contestId}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                      {item.series}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-white/40 pt-2 border-t border-white/5">
+                    <span className="flex items-center gap-1">
+                      <Medal size={12} className={item.rank <= 3 ? 'text-amber-400' : 'text-zinc-500'} />
+                      Rank #{item.rank}
+                    </span>
+                    <span className="font-mono font-bold text-white/80">{item.totalScore} pts</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center py-10 text-white/20">
+              <Trophy className="w-10 h-10 mb-2 opacity-30" />
+              <p className="text-sm">No contests given yet</p>
+            </div>
+          )}
+        </motion.div>
+
         {/* ── Solved Questions ── */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -414,6 +485,177 @@ const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, onSolve
         </motion.div>
 
       </div>
+
+      {/* ── Contest Ranking Graph Modal ── */}
+      <AnimatePresence>
+        {showContestModal && profile.contestHistory && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+                    <TrendingUp size={18} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Contest Ranking Graph</h3>
+                    <p className="text-xs text-zinc-500 font-mono">@{profile.username}'s performance trajectory</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowContestModal(false)}
+                  className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="py-6 overflow-y-auto space-y-6">
+                {/* Stats Summary */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
+                    <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">Contests Given</p>
+                    <p className="text-2xl font-black text-white mt-1">{profile.contestHistory.length}</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
+                    <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">Best Rank</p>
+                    <p className="text-2xl font-black text-amber-400 mt-1">
+                      #{Math.min(...profile.contestHistory.map(h => h.rank))}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
+                    <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">Peak Points</p>
+                    <p className="text-2xl font-black text-blue-400 mt-1">
+                      {Math.max(...profile.contestHistory.map(h => h.totalScore))}
+                    </p>
+                  </div>
+                </div>
+
+                {/* SVG Performance Graph */}
+                <div className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800">
+                  <p className="text-xs font-semibold text-zinc-400 mb-4 flex items-center gap-1.5">
+                    <Medal size={14} className="text-blue-400" />
+                    Rank Progression (Lower rank number is better)
+                  </p>
+                  {(() => {
+                    const sorted = [...profile.contestHistory].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+                    const maxRank = Math.max(...sorted.map(h => h.rank), 10);
+                    const width = Math.max(sorted.length * 90, 360);
+                    const height = 150;
+
+                    return (
+                      <div className="w-full overflow-x-auto">
+                        <svg viewBox={`0 0 ${width} ${height + 40}`} className="w-full min-w-[360px]" style={{ minHeight: '180px' }}>
+                          {/* Horizontal Grid lines */}
+                          {[1, 2, 3, 4].map(idx => (
+                            <line
+                              key={idx}
+                              x1="30"
+                              y1={(height / 4) * idx}
+                              x2={width - 20}
+                              y2={(height / 4) * idx}
+                              stroke="#27272a"
+                              strokeWidth="1"
+                              strokeDasharray="4,4"
+                            />
+                          ))}
+
+                          {/* Line Connectors */}
+                          {sorted.length > 1 && (
+                            <polyline
+                              fill="none"
+                              stroke="#3b82f6"
+                              strokeWidth="2.5"
+                              strokeLinejoin="round"
+                              points={sorted.map((item, idx) => {
+                                const x = 50 + idx * ((width - 80) / Math.max(sorted.length - 1, 1));
+                                // Invert: rank 1 is highest (near y=20), rank maxRank is lower (near y=140)
+                                const y = 20 + ((item.rank - 1) / Math.max(maxRank - 1, 1)) * (height - 30);
+                                return `${x},${y}`;
+                              }).join(' ')}
+                            />
+                          )}
+
+                          {/* Points */}
+                          {sorted.map((item, idx) => {
+                            const x = 50 + idx * ((width - 80) / Math.max(sorted.length - 1, 1));
+                            const y = 20 + ((item.rank - 1) / Math.max(maxRank - 1, 1)) * (height - 30);
+                            return (
+                              <g key={idx} className="group">
+                                <circle
+                                  cx={x}
+                                  cy={y}
+                                  r="5"
+                                  fill="#3b82f6"
+                                  stroke="#000"
+                                  strokeWidth="2"
+                                />
+                                <text
+                                  x={x}
+                                  y={y - 10}
+                                  textAnchor="middle"
+                                  fill="#fff"
+                                  fontSize="10"
+                                  fontWeight="bold"
+                                  fontFamily="monospace"
+                                >
+                                  #{item.rank}
+                                </text>
+                                <text
+                                  x={x}
+                                  y={height + 25}
+                                  textAnchor="middle"
+                                  fill="#71717a"
+                                  fontSize="9"
+                                  fontFamily="monospace"
+                                >
+                                  {item.series}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Detailed Contest Rows */}
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-zinc-400">Past Participations</p>
+                  {[...profile.contestHistory].reverse().map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800 text-xs"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="px-2 py-0.5 rounded font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                          {item.series}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-white">{item.contestId}</p>
+                          <p className="text-[10px] text-zinc-500 flex items-center gap-1 mt-0.5">
+                            <Calendar size={10} />
+                            {item.date}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-mono font-bold text-amber-400 text-sm">Rank #{item.rank}</span>
+                        <p className="text-[10px] text-zinc-400 font-mono">{item.totalScore} pts</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
