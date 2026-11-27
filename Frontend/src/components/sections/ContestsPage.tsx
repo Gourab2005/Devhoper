@@ -6,19 +6,15 @@ import {
   ArrowLeft,
   Loader2,
   CheckCircle2,
-  Sparkles,
   Timer,
   Lock,
   LogIn,
-  Medal,
-  Zap,
-  TrendingUp,
   RefreshCw,
   Lightbulb,
   BarChart3,
+  X,
 } from 'lucide-react';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
 import { useAuth } from '../../context/AuthContext';
 import CodeEditor from '@uiw/react-textarea-code-editor';
 import '@uiw/react-textarea-code-editor/dist.css';
@@ -39,14 +35,7 @@ import type {
   ContestHistoryEntry,
 } from '../../types/contest';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const SERIES_COLORS: Record<string, { bg: string; text: string; border: string; glow: string }> = {
-  L1: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20', glow: 'shadow-emerald-500/10' },
-  L2: { bg: 'bg-sky-500/10', text: 'text-sky-400', border: 'border-sky-500/20', glow: 'shadow-sky-500/10' },
-  L3: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', glow: 'shadow-amber-500/10' },
-  L4: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20', glow: 'shadow-red-500/10' },
-};
+// ─── Formatters ─────────────────────────────────────────────────────────────
 
 const SERIES_LABELS: Record<string, string> = {
   L1: 'Beginner',
@@ -107,7 +96,7 @@ const parseContent = (rawString: string) => {
   return blocks;
 };
 
-// ─── Sub-Components ─────────────────────────────────────────────────────────
+// ─── Contest List Item (Monochrome List View) ───────────────────────────────
 
 const ContestListItem = ({
   contest,
@@ -118,13 +107,22 @@ const ContestListItem = ({
   currentTime: number;
   onEnter: (c: Contest) => void;
 }) => {
-  const colors = SERIES_COLORS[contest.series] || SERIES_COLORS.L1;
   const startTime = new Date(contest.scheduledAt).getTime();
   const endTime = new Date(contest.endsAt).getTime();
 
   const isLive = currentTime >= startTime && currentTime < endTime;
   const isEnded = currentTime >= endTime;
   const isUpcoming = currentTime < startTime;
+
+  const isContestToday = (() => {
+    const d = new Date(contest.scheduledAt);
+    const now = new Date(currentTime);
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  })();
 
   const msRemaining = isLive ? Math.max(0, endTime - currentTime) : Math.max(0, startTime - currentTime);
 
@@ -140,54 +138,64 @@ const ContestListItem = ({
           onEnter(contest);
         }
       }}
-      className={`group relative flex flex-col lg:flex-row lg:items-center justify-between p-5 md:p-6 rounded-2xl border transition-all duration-300 ${
+      className={`group relative flex flex-col lg:flex-row lg:items-center justify-between p-5 md:p-6 rounded-xl border transition-all ${
         isUpcoming ? 'cursor-default' : 'cursor-pointer'
       } ${
         isLive
-          ? `${colors.border} bg-gradient-to-r from-zinc-900/90 via-zinc-900/60 to-zinc-950 shadow-lg ${colors.glow} ring-1 ring-emerald-500/30`
-          : 'border-zinc-800/70 bg-zinc-950/70 hover:border-zinc-700 hover:bg-zinc-900/40'
+          ? 'border-white bg-zinc-900 shadow-[0_0_30px_rgba(255,255,255,0.18)] ring-1 ring-white/40'
+          : isContestToday
+          ? 'border-zinc-400 bg-zinc-950 shadow-[0_0_26px_rgba(255,255,255,0.12)] ring-1 ring-zinc-500/40 hover:border-white hover:shadow-[0_0_32px_rgba(255,255,255,0.18)]'
+          : 'border-zinc-800 bg-zinc-950 hover:bg-zinc-900 hover:border-zinc-700'
       }`}
     >
-      {/* Left: Identity, Title, Metadata */}
+      {/* Left: Series, Title, Metadata */}
       <div className="flex items-start gap-4 flex-1 min-w-0 mb-4 lg:mb-0">
-        <div className={`shrink-0 w-12 h-12 rounded-xl flex flex-col items-center justify-center border font-mono font-black ${colors.bg} ${colors.text} ${colors.border}`}>
-          <span className="text-sm leading-none">{contest.series}</span>
-          <span className="text-[8px] tracking-tighter uppercase font-semibold text-zinc-400 mt-0.5">Tier</span>
+        <div
+          className={`shrink-0 w-11 h-11 rounded-lg flex items-center justify-center font-mono font-bold text-sm transition-colors ${
+            isLive || isContestToday
+              ? 'border border-white bg-white text-black'
+              : 'border border-zinc-700 bg-zinc-900 text-white'
+          }`}
+        >
+          {contest.series}
         </div>
 
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-mono font-bold text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
-              #{contest.contestId}
+            <span className="text-[11px] font-mono font-medium text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
+              {contest.contestId}
             </span>
-            <h3 className="text-base md:text-lg font-bold text-white group-hover:text-zinc-100 transition-colors truncate">
+            <h3 className="text-base font-semibold text-white truncate">
               {contest.title}
             </h3>
             {isLive ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 animate-pulse">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Live Now
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-white text-black">
+                <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
+                Live
+              </span>
+            ) : isContestToday ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-white text-black shadow-sm">
+                Today
               </span>
             ) : (
-              <span className="text-[10px] font-mono text-zinc-500 uppercase px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800">
+              <span className="text-[10px] font-mono text-zinc-400 uppercase px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800">
                 {SERIES_LABELS[contest.series]}
               </span>
             )}
           </div>
 
           {/* Schedule line */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-            <span className="flex items-center gap-1.5 text-zinc-300 font-medium">
-              <Clock size={13} className="text-zinc-500" />
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-zinc-400">
+            <span className="flex items-center gap-1 text-zinc-300">
+              <Clock size={12} className="text-zinc-500" />
               {formatDate(contest.scheduledAt)}
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="flex items-center gap-1.5">
-              <Timer size={13} className="text-zinc-500" />
+            <span className="text-zinc-700">·</span>
+            <span>
               {formatTime(contest.scheduledAt)} – {formatTime(contest.endsAt)}
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-zinc-500 font-mono text-[11px]">
+            <span className="text-zinc-700">·</span>
+            <span className="font-mono text-zinc-400">
               6 SQL Questions · {contest.durationMinutes}m
             </span>
           </div>
@@ -198,13 +206,7 @@ const ContestListItem = ({
               count > 0 ? (
                 <span
                   key={diff}
-                  className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border capitalize ${
-                    diff === 'easy'
-                      ? 'text-green-400 border-green-500/20 bg-green-500/5'
-                      : diff === 'medium'
-                      ? 'text-yellow-400 border-yellow-500/20 bg-yellow-500/5'
-                      : 'text-red-400 border-red-500/20 bg-red-500/5'
-                  }`}
+                  className="text-[10px] font-mono font-medium px-2 py-0.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-300 capitalize"
                 >
                   {count}× {diff}
                 </span>
@@ -214,50 +216,38 @@ const ContestListItem = ({
         </div>
       </div>
 
-      {/* Center: Live Back Timer / Countdown */}
-      <div className="flex items-center justify-between lg:justify-center gap-6 my-3 lg:my-0 lg:px-8 lg:border-x lg:border-zinc-800/60">
+      {/* Center: Countdown Timer */}
+      <div className="flex items-center justify-between lg:justify-center gap-4 my-3 lg:my-0 lg:px-6">
         <div className="text-left lg:text-center">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 mb-1 flex items-center gap-1.5 justify-start lg:justify-center">
-            {isLive ? (
-              <>
-                <Timer size={12} className="text-emerald-400 animate-spin" />
-                <span className="text-emerald-400">Ends In</span>
-              </>
-            ) : isUpcoming ? (
-              <>
-                <Clock size={12} className="text-blue-400" />
-                <span>Starts In</span>
-              </>
-            ) : (
-              <span>Contest Ended</span>
-            )}
+          <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
+            {isLive ? 'Ends In' : isUpcoming ? 'Starts In' : 'Status'}
           </p>
 
           {!isEnded ? (
-            <div className="flex items-center gap-1.5 font-mono text-sm md:text-base font-black">
+            <div className="flex items-center gap-1 font-mono text-sm font-bold">
               {days > 0 && (
                 <div className="flex items-baseline gap-0.5 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-white">
                   <span>{days}</span>
-                  <span className="text-[9px] text-zinc-500 font-normal">d</span>
+                  <span className="text-[10px] text-zinc-500 font-normal">d</span>
                 </div>
               )}
               <div className="flex items-baseline gap-0.5 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-white">
                 <span>{hours}</span>
-                <span className="text-[9px] text-zinc-500 font-normal">h</span>
+                <span className="text-[10px] text-zinc-500 font-normal">h</span>
               </div>
               <span className="text-zinc-600">:</span>
               <div className="flex items-baseline gap-0.5 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-white">
                 <span>{mins}</span>
-                <span className="text-[9px] text-zinc-500 font-normal">m</span>
+                <span className="text-[10px] text-zinc-500 font-normal">m</span>
               </div>
               <span className="text-zinc-600">:</span>
               <div className="flex items-baseline gap-0.5 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-white">
-                <span className={isLive ? 'text-emerald-400' : 'text-blue-400'}>{secs}</span>
-                <span className="text-[9px] text-zinc-500 font-normal">s</span>
+                <span>{secs}</span>
+                <span className="text-[10px] text-zinc-500 font-normal">s</span>
               </div>
             </div>
           ) : (
-            <span className="text-xs font-mono text-zinc-600">Finished</span>
+            <span className="text-xs font-mono text-zinc-500">Concluded</span>
           )}
         </div>
       </div>
@@ -272,22 +262,22 @@ const ContestListItem = ({
               onEnter(contest);
             }
           }}
-          className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md ${
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
             isLive
-              ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20 cursor-pointer'
+              ? 'bg-white text-black hover:bg-zinc-200 cursor-pointer'
               : isUpcoming
-              ? 'bg-zinc-900 text-zinc-500 border border-zinc-800 cursor-not-allowed select-none opacity-80'
-              : 'bg-zinc-900 hover:bg-zinc-850 text-zinc-400 border border-zinc-800 cursor-pointer'
+              ? 'bg-zinc-900 text-zinc-500 border border-zinc-800 cursor-not-allowed select-none'
+              : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 cursor-pointer'
           }`}
         >
           {isLive ? (
             <>
-              <Sparkles size={13} />
               Enter Arena
+              <ChevronRight size={13} />
             </>
           ) : isUpcoming ? (
             <>
-              <Lock size={12} className="text-zinc-500" />
+              <Lock size={12} className="text-zinc-600" />
               Opens at {formatTime(contest.scheduledAt)}
             </>
           ) : (
@@ -302,7 +292,7 @@ const ContestListItem = ({
   );
 };
 
-// ─── Contest Arena (Active contest solving view) ────────────────────────────
+// ─── Contest Arena (Monochrome Solving Arena) ───────────────────────────────
 
 const ContestArena = ({
   contestId,
@@ -333,7 +323,6 @@ const ContestArena = ({
         setDetails(data);
         setTimeRemaining(data.timeRemaining || 0);
 
-        // Mark already-submitted questions
         if (data.userScores) {
           for (const [qNo, scoreStr] of Object.entries(data.userScores)) {
             if (qNo === 'username' || qNo === 'totalTime') continue;
@@ -404,7 +393,7 @@ const ContestArena = ({
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-10 h-10 text-zinc-700 animate-spin" />
+        <Loader2 className="w-8 h-8 text-zinc-600 animate-spin" />
       </div>
     );
   }
@@ -412,9 +401,9 @@ const ContestArena = ({
   if (error || !details) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[60vh]">
-        <p className="text-red-400 mb-4">{error || 'Contest not found'}</p>
-        <Button onClick={onBack} variant="outline" className="border-zinc-800">
-          Go Back
+        <p className="text-zinc-400 mb-4 text-sm font-mono">{error || 'Contest not found'}</p>
+        <Button onClick={onBack} variant="outline" className="border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800">
+          Back to Contests
         </Button>
       </div>
     );
@@ -423,18 +412,19 @@ const ContestArena = ({
   if (!user) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[60vh]">
-        <Lock className="w-12 h-12 text-zinc-600 mb-4" />
-        <h3 className="text-white text-xl font-bold mb-2">Login Required</h3>
+        <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 text-white">
+          <Lock size={20} />
+        </div>
+        <h3 className="text-white text-lg font-bold mb-1">Login Required</h3>
         <p className="text-zinc-400 text-sm mb-6">Sign in to participate in contests.</p>
         <div className="flex gap-3">
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('openAuthModal', { detail: 'signin' }))}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black text-sm font-bold hover:bg-zinc-200 transition-all"
+            className="px-6 py-2.5 rounded-lg bg-white text-black text-xs font-bold hover:bg-zinc-200 transition-colors"
           >
-            <LogIn size={16} />
             Sign In
           </button>
-          <Button onClick={onBack} variant="outline" className="border-zinc-800">
+          <Button onClick={onBack} variant="outline" className="border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 text-xs">
             Go Back
           </Button>
         </div>
@@ -448,37 +438,31 @@ const ContestArena = ({
   const currentQ = questions[activeQ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 md:px-8 py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/50 pb-6">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm group"
+            className="flex items-center gap-1.5 text-zinc-400 hover:text-white transition-colors text-xs font-mono group"
           >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+            <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
             Back
           </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <Badge className={`${SERIES_COLORS[details.series]?.bg} ${SERIES_COLORS[details.series]?.text} ${SERIES_COLORS[details.series]?.border} border font-bold text-xs`}>
-                {details.series}
-              </Badge>
-              <h1 className="text-xl font-bold text-white">{details.title}</h1>
-            </div>
-            <p className="text-zinc-500 text-xs mt-1">
-              {formatDate(details.scheduledAt)} · {formatTime(details.scheduledAt)} – {formatTime(details.endsAt)}
-            </p>
+          <span className="text-zinc-700">|</span>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-zinc-900 border border-zinc-700 text-white">
+              {details.series}
+            </span>
+            <h1 className="text-lg font-bold text-white">{details.title}</h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           {isActive && (
-            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-              <Timer size={14} className="text-emerald-400" />
-              <span className="font-mono text-sm font-bold text-emerald-400">
-                {formatCountdown(timeRemaining)}
-              </span>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-white font-mono text-xs font-bold">
+              <Timer size={13} className="text-zinc-400" />
+              <span>{formatCountdown(timeRemaining)}</span>
             </div>
           )}
           <button
@@ -486,71 +470,66 @@ const ContestArena = ({
               setShowLeaderboard(!showLeaderboard);
               if (!showLeaderboard) fetchLeaderboard();
             }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border ${
               showLeaderboard
-                ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
-                : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:border-zinc-700'
+                ? 'bg-white text-black border-white'
+                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
             }`}
           >
-            <Trophy size={14} />
+            <Trophy size={13} />
             Leaderboard
           </button>
         </div>
       </div>
 
-      {/* Leaderboard Overlay */}
+      {/* Leaderboard Panel */}
       {showLeaderboard && (
-        <div className="border border-zinc-800 rounded-2xl bg-zinc-950/80 p-6 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
-              <Trophy size={14} className="text-yellow-500" />
-              Live Rankings
+            <h3 className="text-xs font-mono font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
+              <Trophy size={13} />
+              Contest Rankings
             </h3>
-            <button
-              onClick={() => fetchLeaderboard()}
-              disabled={lbLoading}
-              className="text-zinc-500 hover:text-white text-xs flex items-center gap-1"
-            >
-              <RefreshCw size={12} className={lbLoading ? 'animate-spin' : ''} />
-              Refresh
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => fetchLeaderboard()}
+                disabled={lbLoading}
+                className="text-zinc-400 hover:text-white text-xs font-mono flex items-center gap-1"
+              >
+                <RefreshCw size={11} className={lbLoading ? 'animate-spin' : ''} />
+                Refresh
+              </button>
+              <button onClick={() => setShowLeaderboard(false)} className="text-zinc-500 hover:text-white">
+                <X size={14} />
+              </button>
+            </div>
           </div>
+
           {lbLoading ? (
             <div className="text-center py-8 text-zinc-600">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+              <Loader2 className="w-5 h-5 animate-spin mx-auto" />
             </div>
           ) : leaderboard.length === 0 ? (
-            <p className="text-zinc-600 text-sm text-center py-4">No submissions yet</p>
+            <p className="text-zinc-500 text-xs text-center py-4 font-mono">No submissions recorded yet</p>
           ) : (
             <div className="space-y-1">
               {leaderboard.slice(0, 20).map((entry) => (
                 <div
                   key={entry.userId}
-                  className={`flex items-center justify-between px-4 py-2.5 rounded-lg transition-colors ${
-                    entry.userId === user?.id ? 'bg-zinc-800/60 border border-zinc-700' : 'hover:bg-zinc-900/50'
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs ${
+                    entry.userId === user?.id ? 'bg-zinc-900 border border-zinc-700' : 'hover:bg-zinc-900/60'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className={`font-mono text-sm font-bold w-8 ${entry.rank <= 3 ? 'text-yellow-400' : 'text-zinc-500'}`}>
+                    <span className="font-mono font-bold w-6 text-zinc-400">
                       #{entry.rank}
                     </span>
-                    <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center overflow-hidden">
-                      {entry.profilePic ? (
-                        <img src={entry.profilePic} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-[10px] font-bold text-zinc-400">
-                          {(entry.name || entry.username || '?').substring(0, 2).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-white">{entry.name || entry.username}</p>
-                      <p className="text-[10px] text-zinc-500 font-mono">@{entry.username}</p>
-                    </div>
+                    <span className="font-semibold text-white">{entry.name || entry.username}</span>
+                    <span className="text-[11px] text-zinc-500 font-mono">@{entry.username}</span>
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className="text-xs text-zinc-400">{entry.questionsAnswered}/6 solved</span>
-                    <span className="font-mono text-sm font-bold text-white">{entry.totalScore} pts</span>
+                    <span className="text-zinc-500 font-mono">{entry.questionsAnswered}/6 solved</span>
+                    <span className="font-mono font-bold text-white">{entry.totalScore} pts</span>
                   </div>
                 </div>
               ))}
@@ -561,27 +540,24 @@ const ContestArena = ({
 
       {/* Question Tabs */}
       {questions.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {questions.map((q, i) => {
             const isSubmitted = !!results[q.question_no];
             return (
               <button
                 key={q.question_no}
                 onClick={() => setActiveQ(i)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition-colors border ${
                   activeQ === i
-                    ? 'bg-zinc-800 text-white border border-zinc-700'
+                    ? 'bg-white text-black border-white'
                     : isSubmitted
-                    ? 'bg-emerald-500/5 text-emerald-400 border border-emerald-500/20'
-                    : 'bg-zinc-950 text-zinc-500 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-300'
+                    ? 'bg-zinc-900 text-white border-zinc-700'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700 hover:text-white'
                 }`}
               >
                 {isSubmitted && <CheckCircle2 size={12} />}
                 Q{i + 1}
-                <span className={`capitalize ${
-                  q.difficulty === 'easy' ? 'text-green-400' :
-                  q.difficulty === 'medium' ? 'text-yellow-400' : 'text-red-400'
-                }`}>
+                <span className="text-zinc-500 capitalize text-[11px]">
                   · {q.difficulty}
                 </span>
               </button>
@@ -592,43 +568,39 @@ const ContestArena = ({
 
       {/* Question + Code Editor */}
       {currentQ && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Question Panel */}
-          <div className="border border-zinc-800 rounded-2xl bg-zinc-950/50 p-6 space-y-4 overflow-y-auto max-h-[70vh]">
-            <div className="flex items-center gap-3">
-              <span className="text-zinc-600 font-mono text-lg">#{currentQ.question_no}</span>
-              <h2 className="text-lg font-bold text-white capitalize">{currentQ.title}</h2>
+          <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 space-y-4 overflow-y-auto max-h-[70vh]">
+            <div className="flex items-center gap-2.5">
+              <span className="text-zinc-500 font-mono text-sm">#{currentQ.question_no}</span>
+              <h2 className="text-base font-bold text-white capitalize">{currentQ.title}</h2>
             </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className={`capitalize ${
-                currentQ.difficulty === 'easy' ? 'text-green-500 border-green-500/20 bg-green-500/5' :
-                currentQ.difficulty === 'medium' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/5' :
-                'text-red-500 border-red-500/20 bg-red-500/5'
-              }`}>
+            <div className="flex items-center gap-1.5">
+              <span className="px-2 py-0.5 rounded text-[11px] font-mono capitalize bg-zinc-900 border border-zinc-800 text-zinc-300">
                 {currentQ.difficulty}
-              </Badge>
+              </span>
               {currentQ.topics.map(t => (
-                <Badge key={t} variant="outline" className="border-zinc-800 text-zinc-400 capitalize bg-zinc-900/50 text-xs">
+                <span key={t} className="px-2 py-0.5 rounded text-[11px] font-mono capitalize bg-zinc-900 border border-zinc-800 text-zinc-400">
                   {t}
-                </Badge>
+                </span>
               ))}
             </div>
-            <div className="border-t border-zinc-800/50 pt-4 space-y-4">
+            <div className="border-t border-zinc-800 pt-4 space-y-4">
               {parseContent(currentQ.question).map((block, i) => {
                 if (block.type === 'text') {
                   return <p key={i} className="text-zinc-300 leading-relaxed whitespace-pre-wrap text-sm">{block.content}</p>;
                 }
                 if (block.type === 'img') {
-                  return <img key={i} src={block.content} className="rounded-lg border border-zinc-800 max-w-full h-auto" alt="" />;
+                  return <img key={i} src={block.content} className="rounded border border-zinc-800 max-w-full h-auto" alt="" />;
                 }
                 if (block.type === 'code') {
                   return (
-                    <div key={i} className="rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950/50">
+                    <div key={i} className="rounded-lg overflow-hidden border border-zinc-800 bg-zinc-900">
                       {block.file && (
-                        <div className="bg-zinc-900/80 px-4 py-2 border-b border-zinc-800 text-xs font-mono text-zinc-400">{block.file}</div>
+                        <div className="bg-zinc-850 px-3 py-1.5 border-b border-zinc-800 text-xs font-mono text-zinc-400">{block.file}</div>
                       )}
                       <pre className="p-4 overflow-x-auto">
-                        <code className="text-[13px] font-mono leading-relaxed text-zinc-300">{block.content}</code>
+                        <code className="text-xs font-mono leading-relaxed text-zinc-200">{block.content}</code>
                       </pre>
                     </div>
                   );
@@ -639,93 +611,86 @@ const ContestArena = ({
           </div>
 
           {/* Code Editor / Result Panel */}
-          <div className="border border-zinc-800 rounded-2xl bg-zinc-950/50 p-6 flex flex-col space-y-4 max-h-[70vh]">
+          <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 flex flex-col space-y-4 max-h-[70vh]">
             {results[currentQ.question_no] ? (
               // Result display
-              <div className="flex-1 space-y-6 overflow-y-auto">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={14} className="text-emerald-500" />
-                  <span className="text-xs font-bold text-emerald-500 uppercase tracking-wider">Submitted</span>
+              <div className="flex-1 space-y-5 overflow-y-auto">
+                <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-white">
+                  <CheckCircle2 size={13} />
+                  <span>Evaluation Complete</span>
                 </div>
 
-                <div className={`p-6 rounded-2xl border text-center space-y-2 ${
-                  results[currentQ.question_no].aiScore >= 8 ? 'bg-emerald-500/5 border-emerald-500/20' :
-                  results[currentQ.question_no].aiScore >= 5 ? 'bg-yellow-500/5 border-yellow-500/20' :
-                  'bg-red-500/5 border-red-500/20'
-                }`}>
+                <div className="p-5 rounded-lg border border-zinc-800 bg-zinc-900 text-center space-y-2">
                   <div className="flex items-center justify-center gap-6">
                     <div>
-                      <span className={`text-3xl font-black ${
-                        results[currentQ.question_no].aiScore >= 8 ? 'text-emerald-500' :
-                        results[currentQ.question_no].aiScore >= 5 ? 'text-yellow-500' : 'text-red-500'
-                      }`}>
+                      <span className="text-2xl font-mono font-bold text-white">
                         {results[currentQ.question_no].aiScore}
                       </span>
-                      <span className="text-xs text-zinc-600">/10</span>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mt-1">AI Score</p>
+                      <span className="text-xs text-zinc-500 font-mono">/10</span>
+                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">AI Quality</p>
                     </div>
-                    <div className="w-px h-12 bg-zinc-800" />
+                    <div className="w-px h-10 bg-zinc-800" />
                     <div>
-                      <span className="text-3xl font-black text-white">
+                      <span className="text-2xl font-mono font-bold text-white">
                         {results[currentQ.question_no].compositeScore}
                       </span>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mt-1">Contest Points</p>
+                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Points Earned</p>
                     </div>
-                    <div className="w-px h-12 bg-zinc-800" />
+                    <div className="w-px h-10 bg-zinc-800" />
                     <div>
-                      <span className="text-xl font-bold text-sky-400">+{results[currentQ.question_no].timeBonus}</span>
-                      <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mt-1">Time Bonus</p>
+                      <span className="text-lg font-mono font-semibold text-zinc-300">
+                        +{results[currentQ.question_no].timeBonus}
+                      </span>
+                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Time Bonus</p>
                     </div>
                   </div>
                 </div>
 
                 {results[currentQ.question_no].betterments?.length > 0 && (
-                  <div className="space-y-3">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-2">
-                      <Lightbulb size={12} className="text-yellow-500" />
+                  <div className="space-y-2.5">
+                    <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                      <Lightbulb size={12} />
                       Feedback
                     </h4>
                     {results[currentQ.question_no].betterments.map((tip, i) => (
-                      <div key={i} className="flex gap-3 p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/50">
-                        <CheckCircle2 size={12} className="text-emerald-500 mt-0.5 shrink-0" />
-                        <p className="text-zinc-400 text-xs leading-relaxed">{tip}</p>
+                      <div key={i} className="flex gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                        <CheckCircle2 size={12} className="text-zinc-400 mt-0.5 shrink-0" />
+                        <p className="text-zinc-300 text-xs leading-relaxed">{tip}</p>
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/50">
-                  <p className="text-zinc-500 text-xs">
-                    Total contest score so far: <span className="text-white font-bold">{results[currentQ.question_no].totalScore} pts</span>
-                  </p>
+                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
+                  Total Contest Score: <span className="text-white font-bold">{results[currentQ.question_no].totalScore} pts</span>
                 </div>
               </div>
             ) : (
               // Code editor
               <>
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Your SQL Solution</label>
+                  <label className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">SQL Solution</label>
                   {!isActive && isCompleted && (
-                    <span className="text-xs text-zinc-600">Contest ended — view only</span>
+                    <span className="text-xs text-zinc-500 font-mono">Contest ended</span>
                   )}
                 </div>
-                <div className="flex-1 min-h-[300px] bg-zinc-900/40 border border-zinc-800 rounded-xl overflow-auto focus-within:border-zinc-600 transition-all">
+                <div className="flex-1 min-h-[300px] bg-zinc-900 border border-zinc-800 rounded-lg overflow-auto focus-within:border-zinc-600 transition-colors">
                   <CodeEditor
                     value={solutions[currentQ.question_no] || ''}
                     language="sql"
-                    placeholder="Write your SQL query here..."
+                    placeholder="-- Write your SQL query here..."
                     onChange={(e) =>
                       setSolutions((prev) => ({
                         ...prev,
                         [currentQ.question_no]: e.target.value,
                       }))
                     }
-                    padding={20}
+                    padding={16}
                     data-color-mode="dark"
                     readOnly={!isActive}
                     style={{
-                      fontSize: 14,
-                      lineHeight: '24px',
+                      fontSize: 13,
+                      lineHeight: '22px',
                       fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
                       backgroundColor: 'transparent',
                       whiteSpace: 'pre',
@@ -739,18 +704,15 @@ const ContestArena = ({
                     <Button
                       onClick={() => handleSubmit(currentQ.question_no)}
                       disabled={submitting || !(solutions[currentQ.question_no]?.trim())}
-                      className="bg-emerald-500 hover:bg-emerald-600 text-white border-none px-8 h-11 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+                      className="bg-white text-black hover:bg-zinc-200 border-none px-6 h-10 rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
                     >
                       {submitting ? (
                         <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Judging...
+                          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                          Evaluating...
                         </>
                       ) : (
-                        <>
-                          <Sparkles className="w-4 h-4 mr-2" />
-                          Submit Solution
-                        </>
+                        'Submit Solution'
                       )}
                     </Button>
                   </div>
@@ -763,29 +725,29 @@ const ContestArena = ({
 
       {/* Scheduled contest message */}
       {details.status === 'scheduled' && (
-        <div className="text-center py-16 space-y-4">
-          <Timer size={48} className="text-zinc-700 mx-auto" />
-          <h2 className="text-xl font-bold text-white">Contest hasn't started yet</h2>
-          <p className="text-zinc-400 text-sm">
-            Starts on {formatDate(details.scheduledAt)} at {formatTime(details.scheduledAt)} IST
+        <div className="text-center py-16 space-y-3">
+          <Timer size={36} className="text-zinc-600 mx-auto" />
+          <h2 className="text-base font-bold text-white">Contest Has Not Started</h2>
+          <p className="text-zinc-400 text-xs font-mono">
+            Scheduled for {formatDate(details.scheduledAt)} at {formatTime(details.scheduledAt)} IST
           </p>
-          <Button onClick={onBack} variant="outline" className="border-zinc-800 mt-4">
+          <Button onClick={onBack} variant="outline" className="border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 text-xs mt-2">
             Back to Contests
           </Button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center">
+        <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-mono text-center">
           {error}
-          <button onClick={() => setError(null)} className="ml-3 text-xs underline">Dismiss</button>
+          <button onClick={() => setError(null)} className="ml-3 underline">Dismiss</button>
         </div>
       )}
     </div>
   );
 };
 
-// ─── Contest History Graph ──────────────────────────────────────────────────
+// ─── Contest History Section (Monochrome) ───────────────────────────────────
 
 const ContestHistorySection = () => {
   const [history, setHistory] = useState<ContestHistoryEntry[]>([]);
@@ -808,67 +770,69 @@ const ContestHistorySection = () => {
   if (loading) {
     return (
       <div className="text-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin mx-auto text-zinc-600" />
+        <Loader2 className="w-5 h-5 animate-spin mx-auto text-zinc-600" />
       </div>
     );
   }
 
   if (history.length === 0) {
     return (
-      <div className="text-center py-12 border border-zinc-800/50 rounded-2xl bg-zinc-950/30">
-        <BarChart3 size={32} className="text-zinc-700 mx-auto mb-3" />
-        <p className="text-zinc-500 text-sm">No contest history yet</p>
-        <p className="text-zinc-600 text-xs mt-1">Participate in a contest to see your ranking graph!</p>
+      <div className="text-center py-12 border border-zinc-800 rounded-xl bg-zinc-950">
+        <BarChart3 size={28} className="text-zinc-600 mx-auto mb-2" />
+        <p className="text-zinc-400 text-sm">No contest history recorded yet</p>
+        <p className="text-zinc-600 text-xs mt-1 font-mono">Participate in an upcoming contest to see your rankings.</p>
       </div>
     );
   }
 
-  // Build a simple ranking graph from contestHistory
   const maxScore = Math.max(...history.map((h) => h.totalScore), 1);
   const sortedHistory = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   return (
-    <div className="border border-zinc-800/50 rounded-2xl bg-zinc-950/30 p-6 space-y-6">
-      <h3 className="text-sm font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
-        <TrendingUp size={14} className="text-sky-400" />
-        Your Contest Journey
+    <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 space-y-6">
+      <h3 className="text-xs font-mono font-bold text-zinc-300 uppercase tracking-wider">
+        Contest Performance History
       </h3>
 
       {/* SVG Ranking Graph */}
-      <div className="relative h-48 w-full overflow-hidden">
-        <svg viewBox={`0 0 ${Math.max(sortedHistory.length * 80, 400)} 180`} className="w-full h-full" preserveAspectRatio="none">
-          {/* Grid lines */}
+      <div className="relative h-44 w-full overflow-hidden">
+        <svg viewBox={`0 0 ${Math.max(sortedHistory.length * 80, 400)} 170`} className="w-full h-full" preserveAspectRatio="none">
           {[0, 0.25, 0.5, 0.75, 1].map((frac, i) => (
-            <line key={i} x1="0" y1={160 - frac * 140} x2="100%" y2={160 - frac * 140}
-              stroke="#27272a" strokeWidth="1" strokeDasharray="4,4" />
+            <line
+              key={i}
+              x1="0"
+              y1={150 - frac * 130}
+              x2="100%"
+              y2={150 - frac * 130}
+              stroke="#27272a"
+              strokeWidth="1"
+              strokeDasharray="4,4"
+            />
           ))}
 
-          {/* Line path */}
           {sortedHistory.length > 1 && (
             <polyline
               fill="none"
-              stroke="#38bdf8"
+              stroke="#ffffff"
               strokeWidth="2"
               strokeLinejoin="round"
               points={sortedHistory
                 .map((h, i) => {
                   const x = 40 + i * 70;
-                  const y = 160 - (h.totalScore / maxScore) * 140;
+                  const y = 150 - (h.totalScore / maxScore) * 130;
                   return `${x},${y}`;
                 })
                 .join(' ')}
             />
           )}
 
-          {/* Data points */}
           {sortedHistory.map((h, i) => {
             const x = 40 + i * 70;
-            const y = 160 - (h.totalScore / maxScore) * 140;
-            const colors: Record<string, string> = { L1: '#10b981', L2: '#38bdf8', L3: '#f59e0b', L4: '#ef4444' };
+            const y = 150 - (h.totalScore / maxScore) * 130;
             return (
               <g key={i}>
-                <circle cx={x} cy={y} r="5" fill={colors[h.series] || '#38bdf8'} stroke="#09090b" strokeWidth="2" />
-                <text x={x} y={175} textAnchor="middle" fill="#71717a" fontSize="9" fontFamily="monospace">
+                <circle cx={x} cy={y} r="4" fill="#ffffff" stroke="#000000" strokeWidth="2" />
+                <text x={x} y={165} textAnchor="middle" fill="#71717a" fontSize="9" fontFamily="monospace">
                   {h.series}
                 </text>
               </g>
@@ -878,29 +842,21 @@ const ContestHistorySection = () => {
       </div>
 
       {/* History List */}
-      <div className="space-y-2 max-h-64 overflow-y-auto">
-        {sortedHistory.reverse().map((h, i) => {
-          const colors = SERIES_COLORS[h.series] || SERIES_COLORS.L1;
-          return (
-            <div key={i} className="flex items-center justify-between px-4 py-3 rounded-lg bg-zinc-900/30 border border-zinc-800/30 hover:border-zinc-700/50 transition-colors">
-              <div className="flex items-center gap-3">
-                <Badge className={`${colors.bg} ${colors.text} ${colors.border} border font-bold text-[10px]`}>
-                  {h.series}
-                </Badge>
-                <span className="text-zinc-400 text-xs">{formatDate(h.date)}</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="flex items-center gap-1 text-xs">
-                  <Medal size={12} className={h.rank <= 3 ? 'text-yellow-400' : 'text-zinc-500'} />
-                  <span className={`font-bold ${h.rank <= 3 ? 'text-yellow-400' : 'text-zinc-400'}`}>
-                    #{h.rank}
-                  </span>
-                </span>
-                <span className="font-mono text-sm font-bold text-white">{h.totalScore} pts</span>
-              </div>
+      <div className="space-y-1.5 max-h-60 overflow-y-auto">
+        {sortedHistory.reverse().map((h, i) => (
+          <div key={i} className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="font-mono font-bold text-white bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700">
+                {h.series}
+              </span>
+              <span className="text-zinc-400 font-mono">{formatDate(h.date)}</span>
             </div>
-          );
-        })}
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-zinc-300">Rank #{h.rank}</span>
+              <span className="font-mono font-bold text-white">{h.totalScore} pts</span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -951,7 +907,6 @@ const ContestsPage = () => {
     setActiveContestId(contest.contestId);
   };
 
-  // If a contest is active/open, show the arena
   if (activeContestId) {
     return (
       <ContestArena
@@ -964,34 +919,28 @@ const ContestsPage = () => {
   const contests = tab === 'upcoming' ? upcomingContests : pastContests;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-8 py-16 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-zinc-800/50 pb-8">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-zinc-950/80 border border-zinc-800/80 rounded-full max-w-max">
-            <Zap size={12} className="text-yellow-400" />
-            <span className="font-mono text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
-              SQL Contests
-            </span>
-          </div>
-          <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white">
-            Competitive <span className="text-gradient">Contests</span>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-800 pb-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+            Competitive Contests
           </h1>
-          <p className="text-zinc-400 text-sm max-w-md">
-            Battle against developers in timed SQL sprints. 6 questions, 2 hours, AI-judged with equal fairness for all.
+          <p className="text-zinc-400 text-xs md:text-sm mt-1">
+            Timed SQL sprint contests. 6 questions, 2 hours, deterministic AI evaluation.
           </p>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-zinc-950 p-1 border border-zinc-800/60 rounded-xl select-none">
+        <div className="flex bg-zinc-900 p-1 border border-zinc-800 rounded-lg select-none">
           {(['upcoming', 'past', ...(user ? ['my-history'] : [])] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t as typeof tab)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold capitalize transition-all ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors ${
                 tab === t
-                  ? 'bg-zinc-800 text-white shadow-lg'
-                  : 'text-zinc-500 hover:text-zinc-300'
+                  ? 'bg-white text-black'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               {t === 'my-history' ? 'My History' : t}
@@ -1002,22 +951,22 @@ const ContestsPage = () => {
 
       {/* Error State */}
       {error && (
-        <div className="p-6 border border-zinc-800 bg-zinc-950/40 rounded-xl text-center space-y-3 max-w-md mx-auto">
-          <p className="text-zinc-400 text-sm">{error}</p>
+        <div className="p-4 border border-zinc-800 bg-zinc-900 rounded-lg text-center space-y-2 max-w-md mx-auto">
+          <p className="text-zinc-300 text-xs font-mono">{error}</p>
           <button
             onClick={fetchContests}
-            className="px-5 py-2 bg-zinc-100 hover:bg-white text-black font-semibold rounded-lg transition-all text-xs"
+            className="px-4 py-1.5 bg-white text-black font-semibold rounded text-xs hover:bg-zinc-200"
           >
-            Try Again
+            Retry
           </button>
         </div>
       )}
 
-      {/* Loading */}
+      {/* Loading Skeleton */}
       {loading && !error && (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-28 rounded-2xl border border-zinc-900 bg-zinc-950/40 animate-pulse" />
+            <div key={i} className="h-24 rounded-xl border border-zinc-800 bg-zinc-900 animate-pulse" />
           ))}
         </div>
       )}
@@ -1025,40 +974,38 @@ const ContestsPage = () => {
       {/* My History Tab */}
       {!loading && tab === 'my-history' && user && <ContestHistorySection />}
 
-      {/* Contest List View with Auth Blur Overlay */}
+      {/* Contest List View with Auth Lock */}
       {!loading && !error && tab !== 'my-history' && (
-        <div className="relative min-h-[320px] rounded-2xl overflow-hidden">
+        <div className="relative min-h-[300px] rounded-xl overflow-hidden">
           {/* Lock Overlay for logged-out users */}
           {!user && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/75 backdrop-blur-[12px] rounded-2xl p-8 text-center animate-fade-in border border-white/5">
-              <div className="p-4 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-4 shadow-[0_0_30px_rgba(59,130,246,0.2)]">
-                <Lock size={32} className="animate-pulse" />
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/90 rounded-xl p-8 text-center border border-zinc-800">
+              <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-white mb-3">
+                <Lock size={20} />
               </div>
-              <h3 className="text-2xl font-black text-white mb-2 tracking-tight">Unlock Competitive Contests</h3>
-              <p className="text-zinc-400 text-sm max-w-sm mb-6 leading-relaxed">
-                Sign in to participate in live coding contests, enter the challenge arena, and track your ranking graph.
+              <h3 className="text-lg font-bold text-white mb-1">Sign in to Access Contests</h3>
+              <p className="text-zinc-400 text-xs max-w-sm mb-5 leading-relaxed">
+                Sign in to participate in live coding contests, enter the arena, and view your ranking graph.
               </p>
               <Button
                 onClick={() => window.dispatchEvent(new CustomEvent('openAuthModal', { detail: 'signin' }))}
-                className="bg-white text-black hover:bg-zinc-200 font-bold px-7 h-11 rounded-xl active:scale-95 transition-all shadow-lg hover:shadow-white/10 cursor-pointer text-sm"
+                className="bg-white text-black hover:bg-zinc-200 font-bold px-6 h-10 rounded-lg transition-colors text-xs"
               >
-                Sign In to Unlock
+                <LogIn size={13} className="mr-1.5" />
+                Sign In
               </Button>
             </div>
           )}
 
           {contests.length === 0 ? (
-            <div className="text-center py-20 border border-zinc-900/50 rounded-2xl bg-zinc-950/10">
-              <Trophy size={32} className="text-zinc-700 mx-auto mb-3" />
-              <p className="text-zinc-500 text-sm">
-                {tab === 'upcoming' ? 'No upcoming contests right now' : 'No past contests found'}
-              </p>
-              <p className="text-zinc-600 text-xs mt-1">
-                {tab === 'upcoming' ? 'Contests are auto-scheduled for Fri, Sat, and Sun!' : ''}
+            <div className="text-center py-16 border border-zinc-800 rounded-xl bg-zinc-950">
+              <Trophy size={28} className="text-zinc-600 mx-auto mb-2" />
+              <p className="text-zinc-400 text-xs font-mono">
+                {tab === 'upcoming' ? 'No upcoming contests scheduled' : 'No past contests found'}
               </p>
             </div>
           ) : (
-            <div className={`flex flex-col gap-3.5 w-full ${!user ? 'filter blur-[4px] select-none pointer-events-none' : ''}`}>
+            <div className={`flex flex-col gap-3 w-full ${!user ? 'filter blur-[4px] select-none pointer-events-none' : ''}`}>
               {contests.map((contest) => (
                 <ContestListItem
                   key={contest.contestId}
@@ -1071,40 +1018,6 @@ const ContestsPage = () => {
           )}
         </div>
       )}
-
-      {/* Series Legend */}
-      <div className="border-t border-zinc-800/50 pt-8">
-        <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-4">Contest Series</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {Object.entries(SERIES_LABELS).map(([series, label]) => {
-            const colors = SERIES_COLORS[series];
-            const mixes: Record<string, string> = {
-              L1: '4 easy + 2 medium',
-              L2: '2 easy + 3 medium + 1 tough',
-              L3: '1 easy + 2 medium + 3 tough',
-              L4: '6 tough',
-            };
-            const days: Record<string, string> = {
-              L1: 'Every Friday',
-              L2: 'Every Saturday',
-              L3: 'Every Sunday',
-              L4: 'Rotates Fri/Sat/Sun',
-            };
-            return (
-              <div key={series} className={`p-4 rounded-xl border ${colors.border} ${colors.bg}`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className={`${colors.bg} ${colors.text} ${colors.border} border font-black text-xs`}>
-                    {series}
-                  </Badge>
-                  <span className={`text-xs font-bold ${colors.text}`}>{label}</span>
-                </div>
-                <p className="text-zinc-400 text-[10px] font-mono">{mixes[series]}</p>
-                <p className="text-zinc-500 text-[10px] mt-1">{days[series]}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 };
