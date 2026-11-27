@@ -135,8 +135,14 @@ const ContestListItem = ({
 
   return (
     <div
-      onClick={() => onEnter(contest)}
-      className={`group relative flex flex-col lg:flex-row lg:items-center justify-between p-5 md:p-6 rounded-2xl border transition-all duration-300 cursor-pointer ${
+      onClick={() => {
+        if (!isUpcoming) {
+          onEnter(contest);
+        }
+      }}
+      className={`group relative flex flex-col lg:flex-row lg:items-center justify-between p-5 md:p-6 rounded-2xl border transition-all duration-300 ${
+        isUpcoming ? 'cursor-default' : 'cursor-pointer'
+      } ${
         isLive
           ? `${colors.border} bg-gradient-to-r from-zinc-900/90 via-zinc-900/60 to-zinc-950 shadow-lg ${colors.glow} ring-1 ring-emerald-500/30`
           : 'border-zinc-800/70 bg-zinc-950/70 hover:border-zinc-700 hover:bg-zinc-900/40'
@@ -151,6 +157,9 @@ const ContestListItem = ({
 
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-mono font-bold text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
+              #{contest.contestId}
+            </span>
             <h3 className="text-base md:text-lg font-bold text-white group-hover:text-zinc-100 transition-colors truncate">
               {contest.title}
             </h3>
@@ -256,12 +265,19 @@ const ContestListItem = ({
       {/* Right: CTA Button */}
       <div className="flex items-center justify-end gap-3 shrink-0 pt-2 lg:pt-0">
         <button
-          className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
+          disabled={isUpcoming}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isUpcoming) {
+              onEnter(contest);
+            }
+          }}
+          className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md ${
             isLive
-              ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20'
+              ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20 cursor-pointer'
               : isUpcoming
-              ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/50'
-              : 'bg-zinc-900 hover:bg-zinc-850 text-zinc-400 border border-zinc-800'
+              ? 'bg-zinc-900 text-zinc-500 border border-zinc-800 cursor-not-allowed select-none opacity-80'
+              : 'bg-zinc-900 hover:bg-zinc-850 text-zinc-400 border border-zinc-800 cursor-pointer'
           }`}
         >
           {isLive ? (
@@ -271,8 +287,8 @@ const ContestListItem = ({
             </>
           ) : isUpcoming ? (
             <>
-              View Contest
-              <ChevronRight size={13} />
+              <Lock size={12} className="text-zinc-500" />
+              Opens at {formatTime(contest.scheduledAt)}
             </>
           ) : (
             <>
