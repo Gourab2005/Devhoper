@@ -1,21 +1,40 @@
+import "dotenv/config";
 import { createClient } from "redis";
 
-const client = createClient({
-    username: 'default',
-    password: '1OpctASBWbMsP4KUuFGF4LXqhkJxxNsg',
-    socket: {
-        host: 'redis-18893.crce281.ap-south-1-3.ec2.cloud.redislabs.com',
-        port: 18893,
-        reconnectStrategy: (retries) => {
-            if (retries > 10) return new Error("Redis Max Retries reached");
-            return Math.min(retries * 100, 3000);
-        }
-    },
-    pingInterval: 5000 // Keep connection alive
-});
+const redisUrl = process.env.REDIS_URL;
+const host = process.env.REDIS_HOST;
+const port = parseInt(process.env.REDIS_PORT || "6379", 10);
+const username = process.env.REDIS_USERNAME || "default";
+const password = process.env.REDIS_PASSWORD;
+
+const client = createClient(
+  redisUrl
+    ? { url: redisUrl }
+    : {
+        username,
+        password,
+        socket: {
+          host,
+          port,
+          reconnectStrategy: (retries) => {
+            if (retries > 3) {
+              return new Error("Redis Max Retries reached");
+            }
+            return Math.min(retries * 500, 2000);
+          },
+        },
+        pingInterval: 5000,
+      }
+);
 
 client.on("error", (err) => {
-  console.error("Redis Error:", err);
+  if (err.code === "ENOTFOUND") {
+    console.error(
+      `❌ Redis DNS Error: Could not resolve host "${host}". Please verify your REDIS_HOST in .env.`
+    );
+  } else {
+    console.error("Redis Error:", err.message || err);
+  }
 });
 
 export const connectRedis = async () => {
