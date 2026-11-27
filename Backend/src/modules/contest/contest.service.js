@@ -617,7 +617,7 @@ export const generateUpcomingContests = async () => {
     const contestData = {
       contestId,
       series,
-      title: `${series} Contest — ${config.name}`,
+      title: `${series} Contest #${weekNum} — ${config.name}`,
       questionNos,
       scheduledAt: scheduledAt.toISOString(),
       endsAt: endsAt.toISOString(),
