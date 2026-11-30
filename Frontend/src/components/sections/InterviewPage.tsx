@@ -11,6 +11,8 @@ import {
   Download, 
   RefreshCw, 
   Lock,
+  Key,
+  ExternalLink,
   MessageSquare,
   HelpCircle,
   LogIn,
@@ -196,7 +198,7 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
   const [chatHistory, setChatHistory] = useState<Message[]>([]);
   const [currentInput, setCurrentInput] = useState<string>('');
   const [aiIsTyping, setAiIsTyping] = useState<boolean>(false);
-  const [interviewerMessage, setInterviewerMessage] = useState<string>('Welcome! Please configure your Access Pass Key and upload your resume to begin.');
+  const [interviewerMessage, setInterviewerMessage] = useState<string>('Welcome! Please configure your Groq API key and upload your resume to begin.');
 
   // HR Question Counter
   const [aiQuestionCount, setAiQuestionCount] = useState<number>(1); // The initial welcome is the first question
@@ -1408,21 +1410,40 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
                 {/* Activation Gate */}
                 {showKeySetup ? (
                   <div className="space-y-3 bg-zinc-900/40 border border-zinc-800 p-5 rounded-2xl">
-                    <div className="flex items-center gap-2 text-white font-bold text-sm">
-                      <Lock className="text-blue-500 w-4 h-4" />
-                      Secure Key Credentials
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-white font-bold text-sm">
+                        <Key className="text-blue-500 w-4 h-4" />
+                        Groq API Key Setup
+                      </div>
+                      <a
+                        href="https://console.groq.com/keys"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-colors"
+                      >
+                        Get Free Key <ExternalLink size={11} />
+                      </a>
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-normal">
-                      Configure your Access Pass Token to connect securely with the interviewer node.
+                      Devhoper AI Interviewer is powered by Groq. Get a free API key at{' '}
+                      <a
+                        href="https://console.groq.com/keys"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-400 hover:underline font-medium"
+                      >
+                        console.groq.com/keys
+                      </a>{' '}
+                      and paste it below to activate your interview node.
                     </p>
                     <div className="flex gap-2">
                       <Input
                         type="password"
-                        placeholder="Enter credentials key..."
+                        placeholder="gsk_... (Paste your Groq API key)"
                         value={apiKey}
                         onChange={(e) => setApiKeyState(e.target.value)}
                         disabled={isVerifyingKey}
-                        className="bg-black border-zinc-800 text-white rounded-xl h-10 text-xs flex-1"
+                        className="bg-black border-zinc-800 text-white rounded-xl h-10 text-xs flex-1 font-mono placeholder:font-sans"
                       />
                       <Button 
                         onClick={handleSaveApiKey} 
@@ -1440,7 +1461,7 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
                       </Button>
                     </div>
                     <p className="text-[9px] text-zinc-500">
-                      Your key is processed locally and never leaves your browser.
+                      Your Groq key is processed locally and stored safely in your browser's localStorage.
                     </p>
                   </div>
                 ) : (
@@ -1450,7 +1471,7 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
                         <CheckCircle2 size={16} />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-white">Credentials Verified</div>
+                        <div className="text-xs font-bold text-white">Groq API Key Connected</div>
                         <div className="text-[9px] text-zinc-400">Interviewer node online & authenticated.</div>
                       </div>
                     </div>
@@ -1458,7 +1479,7 @@ const InterviewPage: React.FC<InterviewPageProps> = ({ onActiveStateChange }) =>
                       onClick={() => setShowKeySetup(true)}
                       className="text-xs font-semibold text-zinc-400 hover:text-white underline cursor-pointer"
                     >
-                      Update
+                      Update Key
                     </button>
                   </div>
                 )}

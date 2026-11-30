@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { setApiKey } from '../../services/aiTeacherService';
-import { Key, X } from 'lucide-react';
+import { Key, X, ExternalLink } from 'lucide-react';
 
 interface ApiKeyModalProps {
   onClose: () => void;
@@ -31,11 +31,18 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ onClose, onSuccess }) => {
             <Key size={32} />
           </div>
           
-          <h2 className="text-2xl font-bold text-white">Setup AI Teacher</h2>
+          <h2 className="text-2xl font-bold text-white">Setup Groq API Key</h2>
           <p className="text-zinc-400 text-sm">
-            To use the AI Teacher, please provide your Groq API Key. 
-            You can get one for free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">console.groq.com</a>.
+            To use the AI Teacher, please provide your Groq API Key.
           </p>
+          <a
+            href="https://console.groq.com/keys"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-blue-400 hover:text-blue-300 text-xs font-semibold transition-colors border border-zinc-700"
+          >
+            Visit Groq Console to generate free key <ExternalLink size={12} />
+          </a>
 
           <div className="w-full space-y-4 pt-4">
             <Input
