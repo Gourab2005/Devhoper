@@ -126,9 +126,12 @@ const FAQPage = () => {
           <h3 className="text-xl font-bold text-white">Still have questions?</h3>
           <p className="text-zinc-400">Our support team is here to help you 24/7.</p>
         </div>
-        <button className="px-8 py-3 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition-colors">
+        <a
+          href="mailto:gourab.sde@gmail.com"
+          className="inline-block px-8 py-3 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition-colors shadow-lg"
+        >
           Contact Support
-        </button>
+        </a>
       </div>
     </div>
   );

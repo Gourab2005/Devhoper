@@ -19,11 +19,11 @@ const footerLinks = [
 ];
 
 const socialLinks = [
-  { icon: 'fa-brands fa-github', href: '#', label: 'GitHub' },
-  { icon: 'fa-brands fa-x-twitter', href: '#', label: 'Twitter' },
-  { icon: 'fa-brands fa-linkedin-in', href: '#', label: 'LinkedIn' },
-  { icon: 'fa-brands fa-discord', href: '#', label: 'Discord' },
-  { icon: 'fa-brands fa-youtube', href: '#', label: 'YouTube' },
+  {
+    icon: 'fa-brands fa-linkedin-in',
+    href: 'https://www.linkedin.com/company/devhoper-india/',
+    label: 'LinkedIn',
+  },
 ];
 
 export default function Footer({ 
@@ -58,8 +58,11 @@ export default function Footer({
                   {section.links.map((link) => (
                     <li key={link}>
                       <a
-                        href="#"
+                        href={link === 'Contact' ? 'mailto:gourab.sde@gmail.com' : '#'}
                         onClick={(e) => {
+                          if (link === 'Contact') {
+                            return;
+                          }
                           e.preventDefault();
                           if (link === 'FAQ') onNavigate('faq');
                           if (link === 'Leaderboard') onNavigate('leaderboard');
@@ -93,6 +96,8 @@ export default function Footer({
                   <a
                     key={social.label}
                     href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={social.label}
                     className="inline-flex items-center justify-center w-10 h-10 bg-zinc-900 hover:bg-blue-600 rounded-full text-gray-400 hover:text-white transition-all duration-300 border border-zinc-800 hover:border-blue-500 hover:-translate-y-1 shadow-lg"
                   >
