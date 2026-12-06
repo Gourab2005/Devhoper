@@ -968,7 +968,27 @@ const ContestsPage = () => {
   const [pastContests, setPastContests] = useState<Contest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeContestId, setActiveContestId] = useState<string | null>(null);
+  const [activeContestId, setActiveContestId] = useState<string | null>(() => {
+    const path = window.location.pathname;
+    if (path.startsWith('/contests/')) {
+      return path.split('/')[2] || null;
+    }
+    return null;
+  });
+
+  // Sync activeContestId with browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname;
+      if (path.startsWith('/contests/')) {
+        setActiveContestId(path.split('/')[2] || null);
+      } else {
+        setActiveContestId(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Live ticking clock for countdown timers
   const [currentTime, setCurrentTime] = useState(Date.now());
@@ -1002,13 +1022,17 @@ const ContestsPage = () => {
 
   const handleEnterContest = (contest: Contest) => {
     setActiveContestId(contest.contestId);
+    window.history.pushState({}, '', `/contests/${contest.contestId}`);
   };
 
   if (activeContestId) {
     return (
       <ContestArena
         contestId={activeContestId}
-        onBack={() => setActiveContestId(null)}
+        onBack={() => {
+          setActiveContestId(null);
+          window.history.pushState({}, '', '/contests');
+        }}
       />
     );
   }
@@ -1113,6 +1137,45 @@ const ContestsPage = () => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Scoring & Ranking Scheme */}
+      {tab !== 'my-history' && (
+        <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-5 md:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+            <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+              Scoring & Ranking Rules
+            </h2>
+            <span className="text-[11px] font-mono text-zinc-500">
+              Points = round((AI Quality / 10) × 80 × Multiplier + Time Bonus)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 space-y-1.5">
+              <p className="font-mono font-semibold text-white">Correctness & Reattempts</p>
+              <p className="text-zinc-400 leading-relaxed">
+                Any valid SQL approach producing the right answer passes (AI score 7–10). Wrong answers earn <span className="text-white font-mono">0 pts</span> with no time bonus and can be reattempted while live.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 space-y-1.5">
+              <p className="font-mono font-semibold text-white">Difficulty Multipliers</p>
+              <p className="text-zinc-400 leading-relaxed">
+                <span className="text-white font-mono">1.0×</span> Easy (up to 95 pts) ·{' '}
+                <span className="text-white font-mono">1.3×</span> Medium (up to 119 pts) ·{' '}
+                <span className="text-white font-mono">1.6×</span> Tough (up to 143 pts).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 space-y-1.5">
+              <p className="font-mono font-semibold text-white">Time Bonus & Ranking</p>
+              <p className="text-zinc-400 leading-relaxed">
+                Passed answers earn <span className="text-white font-mono">+15 → 0</span> speed bonus decaying over 2 hours. Rankings sort by <span className="text-white">highest points</span>, then <span className="text-white">fastest finish time</span>.
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </div>

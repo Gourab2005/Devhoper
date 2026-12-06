@@ -88,6 +88,8 @@ function App() {
         window.history.replaceState({}, '', '/problems/sql');
       } else if (path === '/dsa') {
         setView('dsa');
+      } else if (path === '/contests' || path.startsWith('/contests/')) {
+        setView('contests');
       } else if (path === '/practice-interview') {
         setView('practice-interview');
       } else if (path === '/partnership') {
@@ -134,6 +136,8 @@ function App() {
         window.history.pushState({}, '', `/problems/${problemsCategory}`);
       } else if (target === 'dsa') {
         window.history.pushState({}, '', '/dsa');
+      } else if (target === 'contests') {
+        window.history.pushState({}, '', '/contests');
       } else if (target === 'practice-interview') {
         window.history.pushState({}, '', '/practice-interview');
       } else if (target === 'partnership') {
