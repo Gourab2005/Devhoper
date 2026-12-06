@@ -30,6 +30,7 @@ export interface ContestDetails extends Contest {
 }
 
 export interface ContestSubmitResult {
+  isCorrect?: boolean;
   aiScore: number;
   compositeScore: number;
   timeBonus: number;
@@ -46,6 +47,7 @@ export interface LeaderboardEntry {
   profilePic: string | null;
   totalScore: number;
   questionsAnswered: number;
+  totalTime?: number;
 }
 
 export interface ContestLeaderboard {
@@ -55,6 +57,7 @@ export interface ContestLeaderboard {
 
 export interface UserContestResult {
   scores: Record<string, {
+    isCorrect?: boolean;
     aiScore: number;
     compositeScore: number;
     timeBonus: number;

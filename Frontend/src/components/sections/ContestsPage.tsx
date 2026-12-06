@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Loader2,
   CheckCircle2,
+  XCircle,
   Timer,
   Lock,
   LogIn,
@@ -70,6 +71,16 @@ const formatCountdown = (ms: number) => {
   const m = Math.floor((ms % 3600000) / 60000);
   const s = Math.floor((ms % 60000) / 1000);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
+const formatElapsedTime = (ms?: number) => {
+  if (!ms || ms <= 0) return '00:00';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+  return `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 };
 
 const parseContent = (rawString: string) => {
@@ -529,6 +540,9 @@ const ContestArena = ({
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="text-zinc-500 font-mono">{entry.questionsAnswered}/6 solved</span>
+                    {typeof entry.totalTime === 'number' && entry.totalTime > 0 && (
+                      <span className="text-zinc-400 font-mono">{formatElapsedTime(entry.totalTime)}</span>
+                    )}
                     <span className="font-mono font-bold text-white">{entry.totalScore} pts</span>
                   </div>
                 </div>
@@ -542,7 +556,9 @@ const ContestArena = ({
       {questions.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {questions.map((q, i) => {
-            const isSubmitted = !!results[q.question_no];
+            const qRes = results[q.question_no];
+            const isSubmitted = !!qRes;
+            const isPassed = qRes ? (qRes.isCorrect !== undefined ? qRes.isCorrect : qRes.compositeScore > 0 && qRes.aiScore > 0) : false;
             return (
               <button
                 key={q.question_no}
@@ -555,7 +571,7 @@ const ContestArena = ({
                     : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700 hover:text-white'
                 }`}
               >
-                {isSubmitted && <CheckCircle2 size={12} />}
+                {isSubmitted && (isPassed ? <CheckCircle2 size={12} /> : <XCircle size={12} className="text-zinc-500" />)}
                 Q{i + 1}
                 <span className="text-zinc-500 capitalize text-[11px]">
                   · {q.difficulty}
@@ -614,57 +630,82 @@ const ContestArena = ({
           <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 flex flex-col space-y-4 max-h-[70vh]">
             {results[currentQ.question_no] ? (
               // Result display
-              <div className="flex-1 space-y-5 overflow-y-auto">
-                <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-white">
-                  <CheckCircle2 size={13} />
-                  <span>Evaluation Complete</span>
-                </div>
+              (() => {
+                const res = results[currentQ.question_no];
+                const isPassed = res.isCorrect !== undefined ? res.isCorrect : res.compositeScore > 0 && res.aiScore > 0;
+                const totalContestScore =
+                  res.totalScore ??
+                  Object.values(results).reduce((sum, r) => sum + (r.compositeScore || 0), 0);
 
-                <div className="p-5 rounded-lg border border-zinc-800 bg-zinc-900 text-center space-y-2">
-                  <div className="flex items-center justify-center gap-6">
-                    <div>
-                      <span className="text-2xl font-mono font-bold text-white">
-                        {results[currentQ.question_no].aiScore}
-                      </span>
-                      <span className="text-xs text-zinc-500 font-mono">/10</span>
-                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">AI Quality</p>
-                    </div>
-                    <div className="w-px h-10 bg-zinc-800" />
-                    <div>
-                      <span className="text-2xl font-mono font-bold text-white">
-                        {results[currentQ.question_no].compositeScore}
-                      </span>
-                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Points Earned</p>
-                    </div>
-                    <div className="w-px h-10 bg-zinc-800" />
-                    <div>
-                      <span className="text-lg font-mono font-semibold text-zinc-300">
-                        +{results[currentQ.question_no].timeBonus}
-                      </span>
-                      <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Time Bonus</p>
-                    </div>
-                  </div>
-                </div>
-
-                {results[currentQ.question_no].betterments?.length > 0 && (
-                  <div className="space-y-2.5">
-                    <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                      <Lightbulb size={12} />
-                      Feedback
-                    </h4>
-                    {results[currentQ.question_no].betterments.map((tip, i) => (
-                      <div key={i} className="flex gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800">
-                        <CheckCircle2 size={12} className="text-zinc-400 mt-0.5 shrink-0" />
-                        <p className="text-zinc-300 text-xs leading-relaxed">{tip}</p>
+                return (
+                  <div className="flex-1 space-y-5 overflow-y-auto">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-white">
+                        {isPassed ? <CheckCircle2 size={13} /> : <XCircle size={13} className="text-zinc-400" />}
+                        <span>{isPassed ? 'Correct Solution' : 'Incorrect Solution'}</span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <span
+                        className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${
+                          isPassed
+                            ? 'bg-white text-black border-white font-bold'
+                            : 'bg-zinc-900 text-zinc-400 border-zinc-700'
+                        }`}
+                      >
+                        {isPassed ? 'Accepted' : 'Wrong Answer · 0 pts'}
+                      </span>
+                    </div>
 
-                <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
-                  Total Contest Score: <span className="text-white font-bold">{results[currentQ.question_no].totalScore} pts</span>
-                </div>
-              </div>
+                    <div className="p-5 rounded-lg border border-zinc-800 bg-zinc-900 text-center space-y-2">
+                      <div className="flex items-center justify-center gap-6">
+                        <div>
+                          <span className="text-2xl font-mono font-bold text-white">
+                            {res.aiScore}
+                          </span>
+                          <span className="text-xs text-zinc-500 font-mono">/10</span>
+                          <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">AI Quality</p>
+                        </div>
+                        <div className="w-px h-10 bg-zinc-800" />
+                        <div>
+                          <span className="text-2xl font-mono font-bold text-white">
+                            {res.compositeScore}
+                          </span>
+                          <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Points Earned</p>
+                        </div>
+                        <div className="w-px h-10 bg-zinc-800" />
+                        <div>
+                          <span className="text-lg font-mono font-semibold text-zinc-300">
+                            +{res.timeBonus}
+                          </span>
+                          <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Time Bonus</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {res.betterments?.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                          <Lightbulb size={12} />
+                          Feedback
+                        </h4>
+                        {res.betterments.map((tip, i) => (
+                          <div key={i} className="flex gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+                            {isPassed ? (
+                              <CheckCircle2 size={12} className="text-zinc-400 mt-0.5 shrink-0" />
+                            ) : (
+                              <XCircle size={12} className="text-zinc-400 mt-0.5 shrink-0" />
+                            )}
+                            <p className="text-zinc-300 text-xs leading-relaxed">{tip}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
+                      Total Contest Score: <span className="text-white font-bold">{totalContestScore} pts</span>
+                    </div>
+                  </div>
+                );
+              })()
             ) : (
               // Code editor
               <>
