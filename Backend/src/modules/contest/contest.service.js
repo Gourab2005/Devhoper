@@ -271,15 +271,25 @@ export const submitContestSolution = async (
     throw new Error("Question is not part of this contest");
   }
 
-  // 3. Check if already submitted this question
-  const existingScore = await client.hGet(
-    `contest:${contestId}:sub:${userId}`,
-    String(questionNo)
-  );
-  if (existingScore) {
-    throw new Error(
-      "You have already submitted a solution for this question"
-    );
+  // 3. Check if already passed this question (failed attempts may be reattempted)
+  const subKey = `contest:${contestId}:sub:${userId}`;
+  const existingData = (await client.hGetAll(subKey)) || {};
+  const existingScoreStr = existingData[String(questionNo)];
+  if (existingScoreStr) {
+    try {
+      const parsed = JSON.parse(existingScoreStr);
+      const alreadyPassed =
+        parsed.isCorrect !== undefined
+          ? Boolean(parsed.isCorrect)
+          : (parsed.aiScore || 0) > 0 && (parsed.compositeScore || 0) > 0;
+      if (alreadyPassed) {
+        throw new Error(
+          "You have already submitted an accepted solution for this question"
+        );
+      }
+    } catch (e) {
+      if (e.message.includes("already submitted")) throw e;
+    }
   }
 
   // 4. Fetch full question for judging
@@ -370,9 +380,10 @@ export const submitContestSolution = async (
   }
 
   // 7. Store in Redis and update finish time
-  const subKey = `contest:${contestId}:sub:${userId}`;
-  const existingData = (await client.hGetAll(subKey)) || {};
   const existingSummary = summarizeSubmissionHash(existingData);
+  const priorQuestionKeys = Object.keys(existingData).filter(
+    (k) => k !== "username" && k !== "totalTime"
+  );
 
   // Ranking time: track latest accepted submission time (or current submission if 0 pts so far)
   const effectiveTotalTime = isCorrect
@@ -387,6 +398,7 @@ export const submitContestSolution = async (
       aiScore,
       compositeScore,
       timeBonus,
+      betterments: aiResult.betterments || [],
       difficulty: fullQuestion.difficulty,
       submittedAt: new Date().toISOString(),
     }),
@@ -405,11 +417,8 @@ export const submitContestSolution = async (
   });
   await client.expire(`contest:${contestId}:leaderboard`, REDIS_TTL);
 
-  // 9. Track participation (first submission = new participant)
-  const questionKeys = Object.keys(allScores).filter(
-    (k) => k !== "username" && k !== "totalTime"
-  );
-  if (questionKeys.length === 1) {
+  // 9. Track participation (first submission = new participant; reattempts do not double-count)
+  if (priorQuestionKeys.length === 0) {
     // First question submitted — register as participant
     await repo.incrementParticipants(contestId);
   }
