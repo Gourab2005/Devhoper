@@ -106,19 +106,31 @@ export const getSubmission = async (contestId, userId) => {
 
 /**
  * Get all submissions for a contest (for leaderboard finalization).
+ * Sorted by totalScore DESC, then totalTime ASC (faster time wins ties).
  */
 export const getAllSubmissions = async (contestId) => {
   const snap = await db
     .collection(CONTESTS_COLLECTION)
     .doc(contestId)
     .collection("submissions")
-    .orderBy("totalScore", "desc")
     .get();
 
-  return snap.docs.map((doc, index) => ({
+  const submissions = snap.docs.map((doc) => ({
     id: doc.id,
-    rank: index + 1,
     ...doc.data(),
+  }));
+
+  submissions.sort((a, b) => {
+    const scoreDiff = (b.totalScore || 0) - (a.totalScore || 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    const timeA = typeof a.totalTime === "number" ? a.totalTime : Number.MAX_SAFE_INTEGER;
+    const timeB = typeof b.totalTime === "number" ? b.totalTime : Number.MAX_SAFE_INTEGER;
+    return timeA - timeB;
+  });
+
+  return submissions.map((s, index) => ({
+    ...s,
+    rank: index + 1,
   }));
 };
 

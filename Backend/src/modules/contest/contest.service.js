@@ -28,6 +28,42 @@ const getNextApiKey = () => {
 const CONTEST_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
 const CONTEST_START_HOUR = 20; // 8 PM IST
 const REDIS_TTL = 48 * 60 * 60; // 48 hours
+// Encodes (totalScore DESC, totalTime ASC) into a single exact IEEE-754 integer for Redis ZSET
+const ZSET_TIME_BUCKET = 100_000_000; // > 27 hours in ms
+
+const encodeLeaderboardScore = (totalScore, totalTimeMs) => {
+  const clampedTime = Math.min(Math.max(0, Math.round(totalTimeMs || 0)), ZSET_TIME_BUCKET - 1);
+  return totalScore * ZSET_TIME_BUCKET + (ZSET_TIME_BUCKET - clampedTime);
+};
+
+const summarizeSubmissionHash = (subData) => {
+  let totalScore = 0;
+  let questionsSolved = 0;
+  const scores = {};
+
+  for (const [key, val] of Object.entries(subData || {})) {
+    if (key === "username" || key === "totalTime") continue;
+    try {
+      const parsed = JSON.parse(val);
+      scores[key] = parsed;
+      const pts = parsed.compositeScore || 0;
+      totalScore += pts;
+      const solved = parsed.isCorrect !== undefined ? Boolean(parsed.isCorrect) : (parsed.aiScore || 0) > 0 && pts > 0;
+      if (solved && pts > 0) {
+        questionsSolved++;
+      }
+    } catch (e) {
+      // skip non-JSON fields
+    }
+  }
+
+  return {
+    scores,
+    totalScore: Math.round(totalScore),
+    questionsSolved,
+    totalTime: parseInt(subData?.totalTime || "0", 10) || 0,
+  };
+};
 
 const SERIES_CONFIG = {
   L1: {
@@ -277,6 +313,7 @@ export const submitContestSolution = async (
         },
         body: JSON.stringify({
           model,
+          temperature: 0,
           messages: [{ role: "user", content: prompt }],
           response_format: { type: "json_object" },
         }),
@@ -308,56 +345,62 @@ export const submitContestSolution = async (
     throw new Error("AI returned an invalid response format");
   }
 
-  // 6. Calculate composite score
-  const aiScore = Math.min(10, Math.max(0, aiResult.score));
+  // 6. Strict correctness check + composite score
+  const rawScore = Number(aiResult.score) || 0;
+  const isCorrect =
+    aiResult.isCorrect === true && rawScore > 0;
+
+  const aiScore = isCorrect ? Math.min(10, Math.max(1, rawScore)) : 0;
   const diffMultiplier =
     DIFFICULTY_MULTIPLIER[fullQuestion.difficulty] || 1.0;
 
-  // AI component: (aiScore / 10) * 80 * diffMultiplier
-  const aiComponent = (aiScore / 10) * 80 * diffMultiplier;
+  const elapsed = Math.max(0, now - start);
 
-  // Time bonus: linear decay over contest duration (15 pts max)
-  const elapsed = now - start;
-  const timeBonus = Math.max(
-    0,
-    Math.round(15 * (1 - elapsed / CONTEST_DURATION_MS))
-  );
+  let timeBonus = 0;
+  let compositeScore = 0;
 
-  const compositeScore = Math.round(aiComponent + timeBonus);
+  // Only award question points & time bonus when the SQL solution is actually correct
+  if (isCorrect) {
+    const aiComponent = (aiScore / 10) * 80 * diffMultiplier;
+    timeBonus = Math.max(
+      0,
+      Math.round(15 * (1 - elapsed / CONTEST_DURATION_MS))
+    );
+    compositeScore = Math.round(aiComponent + timeBonus);
+  }
 
-  // 7. Store in Redis
+  // 7. Store in Redis and update finish time
   const subKey = `contest:${contestId}:sub:${userId}`;
-  const submissionTime = now - start; // ms since contest start
+  const existingData = (await client.hGetAll(subKey)) || {};
+  const existingSummary = summarizeSubmissionHash(existingData);
+
+  // Ranking time: track latest accepted submission time (or current submission if 0 pts so far)
+  const effectiveTotalTime = isCorrect
+    ? elapsed
+    : existingSummary.totalScore > 0
+      ? existingSummary.totalTime
+      : elapsed;
 
   await client.hSet(subKey, {
     [String(questionNo)]: JSON.stringify({
+      isCorrect,
       aiScore,
       compositeScore,
       timeBonus,
       difficulty: fullQuestion.difficulty,
       submittedAt: new Date().toISOString(),
     }),
-    username: "", // will be populated by registerParticipant
-    totalTime: String(submissionTime),
+    username: existingData.username || "",
+    totalTime: String(effectiveTotalTime),
   });
   await client.expire(subKey, REDIS_TTL);
 
-  // 8. Update total score in sorted set
-  // Calculate new total by summing all question scores
+  // 8. Update total score + time-encoded ranking in sorted set
   const allScores = await client.hGetAll(subKey);
-  let totalScore = 0;
-  for (const [key, val] of Object.entries(allScores)) {
-    if (key === "username" || key === "totalTime") continue;
-    try {
-      const parsed = JSON.parse(val);
-      totalScore += parsed.compositeScore || 0;
-    } catch (e) {
-      // skip non-JSON fields
-    }
-  }
+  const { totalScore } = summarizeSubmissionHash(allScores);
 
   await client.zAdd(`contest:${contestId}:leaderboard`, {
-    score: totalScore,
+    score: encodeLeaderboardScore(totalScore, effectiveTotalTime),
     value: userId,
   });
   await client.expire(`contest:${contestId}:leaderboard`, REDIS_TTL);
@@ -372,6 +415,7 @@ export const submitContestSolution = async (
   }
 
   return {
+    isCorrect,
     aiScore,
     compositeScore,
     timeBonus,
@@ -405,7 +449,7 @@ export const getContestLeaderboard = async (contestId, limit = 50) => {
       const leaderboard = [];
 
       for (let i = 0; i < entries.length; i++) {
-        const { value: userId, score: totalScore } = entries[i];
+        const { value: userId } = entries[i];
         // Get username from submission hash or user profile
         let username = "";
         let name = "";
@@ -423,14 +467,11 @@ export const getContestLeaderboard = async (contestId, limit = 50) => {
           // skip
         }
 
-        // Get per-question breakdown
+        // Get per-question breakdown (true points, solved count, and time)
         const subData = await client.hGetAll(
           `contest:${contestId}:sub:${userId}`
         );
-        let questionsAnswered = 0;
-        for (const [key] of Object.entries(subData)) {
-          if (key !== "username" && key !== "totalTime") questionsAnswered++;
-        }
+        const { totalScore, questionsSolved, totalTime } = summarizeSubmissionHash(subData);
 
         leaderboard.push({
           rank: i + 1,
@@ -438,10 +479,20 @@ export const getContestLeaderboard = async (contestId, limit = 50) => {
           username,
           name,
           profilePic,
-          totalScore: Math.round(totalScore),
-          questionsAnswered,
+          totalScore,
+          questionsAnswered: questionsSolved,
+          totalTime,
         });
       }
+
+      // Ensure consistent ranking by points DESC, time ASC
+      leaderboard.sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        return (a.totalTime || 0) - (b.totalTime || 0);
+      });
+      leaderboard.forEach((entry, idx) => {
+        entry.rank = idx + 1;
+      });
 
       return { leaderboard, source: "live" };
     }
@@ -460,6 +511,7 @@ export const getContestLeaderboard = async (contestId, limit = 50) => {
       profilePic: s.profilePic || null,
       totalScore: s.totalScore || 0,
       questionsAnswered: s.questionsAnswered || 0,
+      totalTime: s.totalTime || 0,
     })),
     source: "stored",
   };
@@ -477,18 +529,7 @@ export const getUserContestResult = async (contestId, userId) => {
       `contest:${contestId}:sub:${userId}`
     );
     if (subData && Object.keys(subData).length > 0) {
-      const scores = {};
-      let totalScore = 0;
-      for (const [key, val] of Object.entries(subData)) {
-        if (key === "username" || key === "totalTime") continue;
-        try {
-          const parsed = JSON.parse(val);
-          scores[key] = parsed;
-          totalScore += parsed.compositeScore || 0;
-        } catch (e) {
-          // skip
-        }
-      }
+      const { scores, totalScore, totalTime } = summarizeSubmissionHash(subData);
 
       // Get rank from sorted set
       const rank = await client.zRevRank(
@@ -500,7 +541,7 @@ export const getUserContestResult = async (contestId, userId) => {
         scores,
         totalScore,
         rank: rank !== null ? rank + 1 : null,
-        totalTime: parseInt(subData.totalTime || "0"),
+        totalTime,
       };
     }
   } catch (err) {
@@ -674,28 +715,38 @@ export const batchSyncToFirestore = async () => {
 
       if (!entries || entries.length === 0) continue;
 
-      const profileUpdates = [];
-
+      const syncedEntries = [];
       for (let i = 0; i < entries.length; i++) {
-        const { value: userId, score: totalScore } = entries[i];
-        const rank = i + 1;
+        const { value: userId } = entries[i];
 
-        // Get per-question data
+        // Get per-question data from hash so totalScore & solved count are exact
         const subData = await client.hGetAll(
           `contest:${contestId}:sub:${userId}`
         );
-        const scores = {};
-        let questionsAnswered = 0;
+        const { scores, totalScore, questionsSolved, totalTime } =
+          summarizeSubmissionHash(subData);
 
-        for (const [key, val] of Object.entries(subData)) {
-          if (key === "username" || key === "totalTime") continue;
-          try {
-            scores[key] = JSON.parse(val);
-            questionsAnswered++;
-          } catch (e) {
-            // skip
-          }
-        }
+        syncedEntries.push({
+          userId,
+          scores,
+          totalScore,
+          questionsAnswered: questionsSolved,
+          totalTime,
+        });
+      }
+
+      // Sort by points DESC, time ASC for authoritative rank assignment
+      syncedEntries.sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        return (a.totalTime || 0) - (b.totalTime || 0);
+      });
+
+      const profileUpdates = [];
+
+      for (let i = 0; i < syncedEntries.length; i++) {
+        const { userId, scores, totalScore, questionsAnswered, totalTime } =
+          syncedEntries[i];
+        const rank = i + 1;
 
         // Get user info
         const { db: fireDb } = await import("../../config/firebase.js");
@@ -724,10 +775,10 @@ export const batchSyncToFirestore = async () => {
           name,
           profilePic,
           scores,
-          totalScore: Math.round(totalScore),
+          totalScore,
           questionsAnswered,
           rank,
-          totalTime: parseInt(subData.totalTime || "0"),
+          totalTime,
           syncedAt: new Date().toISOString(),
         });
 
@@ -738,7 +789,7 @@ export const batchSyncToFirestore = async () => {
             contestId,
             series: contest.series,
             rank,
-            totalScore: Math.round(totalScore),
+            totalScore,
             date: contest.date || getISTDate(new Date(contest.scheduledAt)),
           },
         });
