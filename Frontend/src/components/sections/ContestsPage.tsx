@@ -11,6 +11,7 @@ import {
   Lock,
   LogIn,
   RefreshCw,
+  RotateCcw,
   Lightbulb,
   BarChart3,
   X,
@@ -319,6 +320,7 @@ const ContestArena = ({
   const [activeQ, setActiveQ] = useState(0);
   const [solutions, setSolutions] = useState<Record<number, string>>({});
   const [results, setResults] = useState<Record<number, ContestSubmitResult>>({});
+  const [reattempting, setReattempting] = useState<Record<number, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
@@ -380,6 +382,7 @@ const ContestArena = ({
     try {
       const result = await submitContestSolution(contestId, questionNo, solution);
       setResults((prev) => ({ ...prev, [questionNo]: result }));
+      setReattempting((prev) => ({ ...prev, [questionNo]: false }));
       invalidateContestCaches();
     } catch (err: any) {
       setError(err.response?.data?.error || err.message);
@@ -628,30 +631,40 @@ const ContestArena = ({
 
           {/* Code Editor / Result Panel */}
           <div className="border border-zinc-800 rounded-xl bg-zinc-950 p-6 flex flex-col space-y-4 max-h-[70vh]">
-            {results[currentQ.question_no] ? (
-              // Result display
-              (() => {
-                const res = results[currentQ.question_no];
-                const isPassed = res.isCorrect !== undefined ? res.isCorrect : res.compositeScore > 0 && res.aiScore > 0;
+            {(() => {
+              const currentRes = results[currentQ.question_no];
+              const isCurrentPassed = currentRes
+                ? currentRes.isCorrect !== undefined
+                  ? currentRes.isCorrect
+                  : currentRes.compositeScore > 0 && currentRes.aiScore > 0
+                : false;
+              const showResultView =
+                Boolean(currentRes) && (isCurrentPassed || !reattempting[currentQ.question_no]);
+
+              if (showResultView && currentRes) {
                 const totalContestScore =
-                  res.totalScore ??
+                  currentRes.totalScore ??
                   Object.values(results).reduce((sum, r) => sum + (r.compositeScore || 0), 0);
 
                 return (
                   <div className="flex-1 space-y-5 overflow-y-auto">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-white">
-                        {isPassed ? <CheckCircle2 size={13} /> : <XCircle size={13} className="text-zinc-400" />}
-                        <span>{isPassed ? 'Correct Solution' : 'Incorrect Solution'}</span>
+                        {isCurrentPassed ? (
+                          <CheckCircle2 size={13} />
+                        ) : (
+                          <XCircle size={13} className="text-zinc-400" />
+                        )}
+                        <span>{isCurrentPassed ? 'Correct Solution' : 'Incorrect Solution'}</span>
                       </div>
                       <span
                         className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${
-                          isPassed
+                          isCurrentPassed
                             ? 'bg-white text-black border-white font-bold'
                             : 'bg-zinc-900 text-zinc-400 border-zinc-700'
                         }`}
                       >
-                        {isPassed ? 'Accepted' : 'Wrong Answer · 0 pts'}
+                        {isCurrentPassed ? 'Accepted' : 'Wrong Answer · 0 pts'}
                       </span>
                     </div>
 
@@ -659,7 +672,7 @@ const ContestArena = ({
                       <div className="flex items-center justify-center gap-6">
                         <div>
                           <span className="text-2xl font-mono font-bold text-white">
-                            {res.aiScore}
+                            {currentRes.aiScore}
                           </span>
                           <span className="text-xs text-zinc-500 font-mono">/10</span>
                           <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">AI Quality</p>
@@ -667,29 +680,29 @@ const ContestArena = ({
                         <div className="w-px h-10 bg-zinc-800" />
                         <div>
                           <span className="text-2xl font-mono font-bold text-white">
-                            {res.compositeScore}
+                            {currentRes.compositeScore}
                           </span>
                           <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Points Earned</p>
                         </div>
                         <div className="w-px h-10 bg-zinc-800" />
                         <div>
                           <span className="text-lg font-mono font-semibold text-zinc-300">
-                            +{res.timeBonus}
+                            +{currentRes.timeBonus}
                           </span>
                           <p className="text-[10px] text-zinc-400 font-mono uppercase mt-0.5">Time Bonus</p>
                         </div>
                       </div>
                     </div>
 
-                    {res.betterments?.length > 0 && (
+                    {currentRes.betterments?.length > 0 && (
                       <div className="space-y-2.5">
                         <h4 className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                           <Lightbulb size={12} />
                           Feedback
                         </h4>
-                        {res.betterments.map((tip, i) => (
+                        {currentRes.betterments.map((tip, i) => (
                           <div key={i} className="flex gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800">
-                            {isPassed ? (
+                            {isCurrentPassed ? (
                               <CheckCircle2 size={12} className="text-zinc-400 mt-0.5 shrink-0" />
                             ) : (
                               <XCircle size={12} className="text-zinc-400 mt-0.5 shrink-0" />
@@ -703,63 +716,106 @@ const ContestArena = ({
                     <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
                       Total Contest Score: <span className="text-white font-bold">{totalContestScore} pts</span>
                     </div>
+
+                    {!isCurrentPassed && isActive && (
+                      <div className="flex justify-end pt-1">
+                        <Button
+                          onClick={() =>
+                            setReattempting((prev) => ({
+                              ...prev,
+                              [currentQ.question_no]: true,
+                            }))
+                          }
+                          className="bg-white text-black hover:bg-zinc-200 border-none px-5 h-10 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5"
+                        >
+                          <RotateCcw size={13} />
+                          Reattempt Problem
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
-              })()
-            ) : (
-              // Code editor
-              <>
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">SQL Solution</label>
-                  {!isActive && isCompleted && (
-                    <span className="text-xs text-zinc-500 font-mono">Contest ended</span>
-                  )}
-                </div>
-                <div className="flex-1 min-h-[300px] bg-zinc-900 border border-zinc-800 rounded-lg overflow-auto focus-within:border-zinc-600 transition-colors">
-                  <CodeEditor
-                    value={solutions[currentQ.question_no] || ''}
-                    language="sql"
-                    placeholder="-- Write your SQL query here..."
-                    onChange={(e) =>
-                      setSolutions((prev) => ({
-                        ...prev,
-                        [currentQ.question_no]: e.target.value,
-                      }))
-                    }
-                    padding={16}
-                    data-color-mode="dark"
-                    readOnly={!isActive}
-                    style={{
-                      fontSize: 13,
-                      lineHeight: '22px',
-                      fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
-                      backgroundColor: 'transparent',
-                      whiteSpace: 'pre',
-                      minHeight: '100%',
-                    }}
-                    className="w-full text-zinc-200 focus:outline-none"
-                  />
-                </div>
-                {isActive && (
-                  <div className="flex justify-end pt-2">
-                    <Button
-                      onClick={() => handleSubmit(currentQ.question_no)}
-                      disabled={submitting || !(solutions[currentQ.question_no]?.trim())}
-                      className="bg-white text-black hover:bg-zinc-200 border-none px-6 h-10 rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                          Evaluating...
-                        </>
-                      ) : (
-                        'Submit Solution'
+              }
+
+              // Code editor (initial attempt or reattempt after failed attempt)
+              return (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <label className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">SQL Solution</label>
+                      {currentRes && !isCurrentPassed && (
+                        <span className="text-[10px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
+                          Reattempt
+                        </span>
                       )}
-                    </Button>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {currentRes && !isCurrentPassed && (
+                        <button
+                          onClick={() =>
+                            setReattempting((prev) => ({
+                              ...prev,
+                              [currentQ.question_no]: false,
+                            }))
+                          }
+                          className="text-[11px] font-mono text-zinc-400 hover:text-white underline cursor-pointer"
+                        >
+                          View Last Feedback
+                        </button>
+                      )}
+                      {!isActive && isCompleted && (
+                        <span className="text-xs text-zinc-500 font-mono">Contest ended</span>
+                      )}
+                    </div>
                   </div>
-                )}
-              </>
-            )}
+                  <div className="flex-1 min-h-[300px] bg-zinc-900 border border-zinc-800 rounded-lg overflow-auto focus-within:border-zinc-600 transition-colors">
+                    <CodeEditor
+                      value={solutions[currentQ.question_no] || ''}
+                      language="sql"
+                      placeholder="-- Write your SQL query here..."
+                      onChange={(e) =>
+                        setSolutions((prev) => ({
+                          ...prev,
+                          [currentQ.question_no]: e.target.value,
+                        }))
+                      }
+                      padding={16}
+                      data-color-mode="dark"
+                      readOnly={!isActive}
+                      style={{
+                        fontSize: 13,
+                        lineHeight: '22px',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
+                        backgroundColor: 'transparent',
+                        whiteSpace: 'pre',
+                        minHeight: '100%',
+                      }}
+                      className="w-full text-zinc-200 focus:outline-none"
+                    />
+                  </div>
+                  {isActive && (
+                    <div className="flex justify-end pt-2">
+                      <Button
+                        onClick={() => handleSubmit(currentQ.question_no)}
+                        disabled={submitting || !(solutions[currentQ.question_no]?.trim())}
+                        className="bg-white text-black hover:bg-zinc-200 border-none px-6 h-10 rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                            Evaluating...
+                          </>
+                        ) : currentRes && !isCurrentPassed ? (
+                          'Resubmit Solution'
+                        ) : (
+                          'Submit Solution'
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
